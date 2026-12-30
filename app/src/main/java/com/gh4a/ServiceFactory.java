@@ -149,6 +149,23 @@ public class ServiceFactory {
     private static <S> S createService(Class<S> serviceClass, final boolean bypassCache,
             final String acceptHeader, final String token, final Integer pageSize) {
         OkHttpClient.Builder clientBuilder = sApiHttpClient.newBuilder()
+                .authenticator((route, response) -> {
+                    if (token != null || response.priorResponse() != null) {
+                        return null;
+                    }
+                    String authHeader = response.request().header("Authorization");
+                    if (authHeader == null || (!authHeader.startsWith("Token ") && !authHeader.startsWith("Bearer "))) {
+                        return null;
+                    }
+                    String failedToken = authHeader.substring(authHeader.indexOf(' ') + 1);
+                    String refreshed = Gh4Application.get().refreshAuthToken(failedToken);
+                    if (refreshed == null) {
+                        return null;
+                    }
+                    return response.request().newBuilder()
+                            .header("Authorization", "Token " + refreshed)
+                            .build();
+                })
                 .addInterceptor(PAGINATION_INTERCEPTOR)
                 .addNetworkInterceptor(ETAG_WORKAROUND_INTERCEPTOR)
                 .addNetworkInterceptor(CACHE_MAX_AGE_INTERCEPTOR)
@@ -159,7 +176,7 @@ public class ServiceFactory {
                             .method(original.method(), original.body());
 
                     String tokenToUse = token != null
-                            ? token : Gh4Application.get().getAuthToken();
+                            ? token : Gh4Application.get().getValidAuthToken();
                     if (tokenToUse != null) {
                         requestBuilder.header("Authorization", "Token " + tokenToUse);
                     } else if (Gh4Application.get().hasOauthCredentials()) {

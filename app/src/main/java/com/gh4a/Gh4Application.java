@@ -31,13 +31,22 @@ import com.google.android.material.color.DynamicColors;
 import com.meisolsson.githubsdk.model.User;
 import com.tspoon.traceur.Traceur;
 
+import org.json.JSONObject;
 import org.ocpsoft.prettytime.PrettyTime;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
  * The Class Gh4Application.
@@ -58,9 +67,15 @@ public class Gh4Application extends Application implements
     private static final String KEY_ACTIVE_LOGIN = "active_login";
     private static final String KEY_ALL_LOGINS = "logins";
     private static final String KEY_PREFIX_TOKEN = "token_";
+    private static final String KEY_PREFIX_REFRESH_TOKEN = "refresh_token_";
+    private static final String KEY_PREFIX_TOKEN_EXPIRES_AT = "token_expires_at_";
     private static final String KEY_PREFIX_USER_ID = "user_id_";
     private static final String KEY_OAUTH_CLIENT_ID = "oauth_client_id";
     private static final String KEY_OAUTH_CLIENT_SECRET = "oauth_client_secret";
+    private static final String OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token";
+    private static final MediaType JSON_MEDIA_TYPE = MediaType.get("application/json; charset=utf-8");
+    private static final long TOKEN_REFRESH_SKEW_MS = 5 * 60 * 1000L;
+    private static final Object sTokenRefreshLock = new Object();
 
     /*
      * (non-Javadoc)
@@ -211,6 +226,93 @@ public class Gh4Application extends Application implements
         return login != null ? getPrefs().getString(KEY_PREFIX_TOKEN + login, null) : null;
     }
 
+    public String getRefreshToken() {
+        String login = getAuthLogin();
+        return login != null ? getPrefs().getString(KEY_PREFIX_REFRESH_TOKEN + login, null) : null;
+    }
+
+    public String getValidAuthToken() {
+        String login = getAuthLogin();
+        if (login == null) {
+            return null;
+        }
+        SharedPreferences prefs = getPrefs();
+        String token = prefs.getString(KEY_PREFIX_TOKEN + login, null);
+        long expiresAt = prefs.getLong(KEY_PREFIX_TOKEN_EXPIRES_AT + login, 0L);
+        if (token != null && expiresAt > 0L
+                && System.currentTimeMillis() + TOKEN_REFRESH_SKEW_MS >= expiresAt) {
+            String refreshed = refreshAuthToken(token);
+            if (refreshed != null) {
+                return refreshed;
+            }
+        }
+        return token;
+    }
+
+    /**
+     * Exchanges the stored OAuth refresh_token for a new access_token when the token expires
+     * or returns HTTP 401. Safe to call concurrently from OkHttp interceptors/authenticators.
+     */
+    public String refreshAuthToken(String failedToken) {
+        synchronized (sTokenRefreshLock) {
+            String login = getAuthLogin();
+            if (login == null || !hasOauthCredentials()) {
+                return null;
+            }
+            SharedPreferences prefs = getPrefs();
+            String currentToken = prefs.getString(KEY_PREFIX_TOKEN + login, null);
+            // Another thread already refreshed the token while we waited for the lock.
+            if (currentToken != null && failedToken != null && !currentToken.equals(failedToken)) {
+                return currentToken;
+            }
+            String refreshToken = prefs.getString(KEY_PREFIX_REFRESH_TOKEN + login, null);
+            if (StringUtils.isBlank(refreshToken)) {
+                return null;
+            }
+            try {
+                JSONObject body = new JSONObject();
+                body.put("client_id", getOauthClientId());
+                body.put("client_secret", getOauthClientSecret());
+                body.put("grant_type", "refresh_token");
+                body.put("refresh_token", refreshToken);
+
+                Request request = new Request.Builder()
+                        .url(OAUTH_TOKEN_URL)
+                        .header("Accept", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON_MEDIA_TYPE))
+                        .build();
+
+                OkHttpClient client = ServiceFactory.getHttpClientBuilder()
+                        .authenticator(okhttp3.Authenticator.NONE)
+                        .build();
+                try (Response response = client.newCall(request).execute()) {
+                    ResponseBody respBody = response.body();
+                    if (!response.isSuccessful() || respBody == null) {
+                        return null;
+                    }
+                    JSONObject json = new JSONObject(respBody.string());
+                    String newAccessToken = json.optString("access_token", "");
+                    if (StringUtils.isBlank(newAccessToken)) {
+                        return null;
+                    }
+                    String newRefreshToken = json.optString("refresh_token", refreshToken);
+                    long expiresIn = json.optLong("expires_in", 0L);
+                    long expiresAt = expiresIn > 0L
+                            ? System.currentTimeMillis() + expiresIn * 1000L : 0L;
+
+                    prefs.edit()
+                            .putString(KEY_PREFIX_TOKEN + login, newAccessToken)
+                            .putString(KEY_PREFIX_REFRESH_TOKEN + login, newRefreshToken)
+                            .putLong(KEY_PREFIX_TOKEN_EXPIRES_AT + login, expiresAt)
+                            .apply();
+                    return newAccessToken;
+                }
+            } catch (IOException | org.json.JSONException e) {
+                return null;
+            }
+        }
+    }
+
     public boolean isBuildOauthConfigured() {
         return isValidOauthPair(BuildConfig.CLIENT_ID, BuildConfig.CLIENT_SECRET);
     }
@@ -259,17 +361,32 @@ public class Gh4Application extends Application implements
     }
 
     public void addAccount(User user, String token) {
+        addAccount(user, token, null, 0L);
+    }
+
+    public void addAccount(User user, String token, String refreshToken, long expiresInSeconds) {
         SharedPreferences prefs = getPrefs();
         String login = user.login();
         final Set<String> logins = StringUtils.getEditableStringSetFromPrefs(prefs, KEY_ALL_LOGINS);
         logins.add(login);
 
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit()
                 .putString(KEY_ACTIVE_LOGIN, login)
                 .putStringSet(KEY_ALL_LOGINS, logins)
                 .putString(KEY_PREFIX_TOKEN + login, token)
-                .putLong(KEY_PREFIX_USER_ID + login, user.id())
-                .apply();
+                .putLong(KEY_PREFIX_USER_ID + login, user.id());
+        if (!StringUtils.isBlank(refreshToken)) {
+            editor.putString(KEY_PREFIX_REFRESH_TOKEN + login, refreshToken);
+        } else {
+            editor.remove(KEY_PREFIX_REFRESH_TOKEN + login);
+        }
+        if (expiresInSeconds > 0L) {
+            editor.putLong(KEY_PREFIX_TOKEN_EXPIRES_AT + login,
+                    System.currentTimeMillis() + expiresInSeconds * 1000L);
+        } else {
+            editor.remove(KEY_PREFIX_TOKEN_EXPIRES_AT + login);
+        }
+        editor.apply();
 
         updateNotificationWorker(prefs);
     }
@@ -304,6 +421,8 @@ public class Gh4Application extends Application implements
                 .putString(KEY_ACTIVE_LOGIN, logins.size() > 0 ? logins.iterator().next() : null)
                 .putStringSet(KEY_ALL_LOGINS, logins)
                 .remove(KEY_PREFIX_TOKEN + login)
+                .remove(KEY_PREFIX_REFRESH_TOKEN + login)
+                .remove(KEY_PREFIX_TOKEN_EXPIRES_AT + login)
                 .remove(KEY_PREFIX_USER_ID + login)
                 .apply();
 

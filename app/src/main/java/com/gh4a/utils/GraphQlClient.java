@@ -25,6 +25,26 @@ public final class GraphQlClient {
     private GraphQlClient() {
     }
 
+    private static OkHttpClient buildAuthenticatedClient() {
+        return ServiceFactory.getHttpClientBuilder()
+                .authenticator((route, response) -> {
+                    if (response.priorResponse() != null) {
+                        return null;
+                    }
+                    String authHeader = response.request().header("Authorization");
+                    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                        return null;
+                    }
+                    String refreshed = Gh4Application.get().refreshAuthToken(authHeader.substring(7));
+                    return refreshed != null
+                            ? response.request().newBuilder()
+                                    .header("Authorization", "Bearer " + refreshed)
+                                    .build()
+                            : null;
+                })
+                .build();
+    }
+
     public static Single<JSONObject> execute(String query, JSONObject variables) {
         return Single.fromCallable(() -> {
             JSONObject payload = new JSONObject();
@@ -33,8 +53,7 @@ public final class GraphQlClient {
                 payload.put("variables", variables);
             }
 
-            OkHttpClient.Builder builder = ServiceFactory.getHttpClientBuilder();
-            String token = Gh4Application.get().getAuthToken();
+            String token = Gh4Application.get().getValidAuthToken();
             Request.Builder requestBuilder = new Request.Builder()
                     .url(GRAPHQL_URL)
                     .post(RequestBody.create(payload.toString(), JSON_MEDIA_TYPE));
@@ -42,7 +61,7 @@ public final class GraphQlClient {
                 requestBuilder.header("Authorization", "Bearer " + token);
             }
 
-            try (Response response = builder.build().newCall(requestBuilder.build()).execute()) {
+            try (Response response = buildAuthenticatedClient().newCall(requestBuilder.build()).execute()) {
                 ResponseBody body = response.body();
                 String text = body != null ? body.string() : "";
                 if (!response.isSuccessful()) {
@@ -62,15 +81,14 @@ public final class GraphQlClient {
 
     public static Single<JSONObject> getJson(String url) {
         return Single.fromCallable(() -> {
-            OkHttpClient.Builder builder = ServiceFactory.getHttpClientBuilder();
             Request.Builder requestBuilder = new Request.Builder()
                     .url(url)
                     .header("Accept", "application/vnd.github+json");
-            String token = Gh4Application.get().getAuthToken();
+            String token = Gh4Application.get().getValidAuthToken();
             if (token != null) {
                 requestBuilder.header("Authorization", "Bearer " + token);
             }
-            try (Response response = builder.build().newCall(requestBuilder.build()).execute()) {
+            try (Response response = buildAuthenticatedClient().newCall(requestBuilder.build()).execute()) {
                 ResponseBody body = response.body();
                 String text = body != null ? body.string() : "";
                 if (!response.isSuccessful()) {

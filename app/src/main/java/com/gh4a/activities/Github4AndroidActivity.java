@@ -40,13 +40,21 @@ import com.gh4a.fragment.LoginModeChooserFragment;
 import com.gh4a.utils.ApiHelpers;
 import com.gh4a.utils.IntentUtils;
 import com.gh4a.utils.RxUtils;
-import com.meisolsson.githubsdk.core.ServiceGenerator;
+import com.gh4a.utils.StringUtils;
 import com.meisolsson.githubsdk.model.User;
-import com.meisolsson.githubsdk.model.request.RequestToken;
-import com.meisolsson.githubsdk.service.OAuthService;
 import com.meisolsson.githubsdk.service.users.UserService;
 
+import org.json.JSONObject;
+
+import java.io.IOException;
+
 import io.reactivex.Single;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
  * The Github4Android activity.
@@ -54,6 +62,8 @@ import io.reactivex.Single;
 public class Github4AndroidActivity extends BaseActivity implements
         View.OnClickListener, LoginModeChooserFragment.ParentCallback {
     private static final String OAUTH_URL = "https://github.com/login/oauth/authorize";
+    private static final String OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token";
+    private static final MediaType JSON_MEDIA_TYPE = MediaType.get("application/json; charset=utf-8");
     private static final String PARAM_CLIENT_ID = "client_id";
     private static final String PARAM_CODE = "code";
     private static final String PARAM_SCOPE = "scope";
@@ -131,31 +141,54 @@ public class Github4AndroidActivity extends BaseActivity implements
                 return true;
             }
 
-            OAuthService service = ServiceGenerator.createAuthService();
             Gh4Application app = Gh4Application.get();
-            RequestToken request = RequestToken.builder()
-                    .clientId(app.getOauthClientId())
-                    .clientSecret(app.getOauthClientSecret())
-                    .code(code)
-                    .build();
-
             mIsExchangingCode = true;
             setProgressShown(true);
 
-            service.getToken(request)
-                    .map(ApiHelpers::throwOnFailure)
+            Single.fromCallable(() -> {
+                JSONObject reqJson = new JSONObject();
+                reqJson.put("client_id", app.getOauthClientId());
+                reqJson.put("client_secret", app.getOauthClientSecret());
+                reqJson.put("code", code);
+
+                Request req = new Request.Builder()
+                        .url(OAUTH_TOKEN_URL)
+                        .header("Accept", "application/json")
+                        .post(RequestBody.create(reqJson.toString(), JSON_MEDIA_TYPE))
+                        .build();
+
+                OkHttpClient client = ServiceFactory.getHttpClientBuilder().build();
+                try (Response resp = client.newCall(req).execute()) {
+                    ResponseBody body = resp.body();
+                    if (!resp.isSuccessful() || body == null) {
+                        throw new IOException("Token exchange failed: HTTP " + resp.code());
+                    }
+                    JSONObject json = new JSONObject(body.string());
+                    String accessToken = json.optString("access_token", "");
+                    if (StringUtils.isBlank(accessToken)) {
+                        String err = json.optString("error_description",
+                                json.optString("error", "Missing access_token"));
+                        throw new IOException(err);
+                    }
+                    String refreshToken = json.optString("refresh_token", null);
+                    long expiresIn = json.optLong("expires_in", 0L);
+                    return new OAuthTokenResult(accessToken, refreshToken, expiresIn);
+                }
+            })
                     .flatMap(token -> {
                         UserService userService = ServiceFactory.get(UserService.class, true,
-                                null, token.accessToken(), null);
+                                null, token.accessToken, null);
                         Single<User> userSingle = userService.getUser()
                                 .map(ApiHelpers::throwOnFailure);
-                        return Single.zip(Single.just(token), userSingle,
-                                (t, user) -> Pair.create(t.accessToken(), user));
+                        return Single.zip(Single.just(token), userSingle, Pair::create);
                     })
                     .compose(RxUtils::doInBackground)
                     .subscribe(pair -> {
                         mIsExchangingCode = false;
-                        onLoginFinished(pair.first, pair.second);
+                        app.addAccount(pair.second, pair.first.accessToken,
+                                pair.first.refreshToken, pair.first.expiresIn);
+                        goToToplevelActivity();
+                        finish();
                     }, error -> {
                         mIsExchangingCode = false;
                         setProgressShown(false);
@@ -255,6 +288,18 @@ public class Github4AndroidActivity extends BaseActivity implements
     private void setProgressShown(boolean show) {
         mContent.setVisibility(show ? View.GONE : View.VISIBLE);
         mProgress.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private static class OAuthTokenResult {
+        final String accessToken;
+        final String refreshToken;
+        final long expiresIn;
+
+        OAuthTokenResult(String accessToken, String refreshToken, long expiresIn) {
+            this.accessToken = accessToken;
+            this.refreshToken = refreshToken;
+            this.expiresIn = expiresIn;
+        }
     }
 
     public static boolean isOauthConfigured() {
