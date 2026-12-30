@@ -13,7 +13,7 @@ Recent changes
 * **Material 3 Expressive UI**: Upgraded to Material `1.14.0` (`Theme.Material3Expressive.DayNight.NoActionBar`) with Dynamic Colors (Android 12+), optional pure black AMOLED dark mode, system theme default, redesigned welcome/login screen, `MaterialAlertDialogBuilder` dialogs, `MaterialSwitch` Settings toggles, and a modernized adaptive launcher icon.
 * **In-app OAuth credentials**: Configure, clear, import, and export custom OAuth Client ID and Client Secret as JSON via SAF (with seamless Personal Access Token fallback and fixed anonymous API requests when no credentials are configured).
 * **Faster News Feed**: Fetch `PullRequestEvent` and `PushEvent` `/compare/` calls in parallel instead of sequentially, cutting cold feed load from 15s+ to ~1.7s, with per-event error isolation.
-* **New features**: Archived repository indicator, tappable topic chips (`topic:<name>` search), JSON bookmark export/import via SAF, `ACTION_SEND` share target for GitHub URLs, and an "Open in browser" button on load error views.
+* **New features**: Prominent **Star/Watch** buttons & Star toolbar action, native **GitHub Discussions** viewer (GraphQL, with categories, answered badge, and replies), native **GitHub Actions** runs/jobs/steps viewer (REST), archived repository indicator, tappable topic chips (`topic:<name>` search), JSON bookmark export/import via SAF, `ACTION_SEND` share target for GitHub URLs, and an "Open in browser" button on load error views.
 * **Fixes & cleanups**: Fixed GitHub Blog feed (`blog.github.com/all.atom`), fixed `CreateEvent` crash without repo info, moved bookmark DB operations off the UI thread, restricted `Traceur` logging to debug builds, switched `NotificationsWorker` to `Result.retry()`, updated to `proguard-android-optimize.txt`, and fixed `rootProject.file(...)` lookup for `client.properties` / `signing.properties`.
 
 Main features
@@ -65,29 +65,16 @@ Main features
 
 *..and many more*
 
-How to Build Octodroid
-----------------------
-- Ensure Android SDK platform and build-tools are installed
-- Register an application for your OctoDroid usage under your [GitHub settings](https://github.com/settings/developers)
-  * naming is up to you
-  * callback URL must be gh4a://oauth
-- Create a client.properties file with the following content:
-```
-ClientId="<CLIENT ID DISPLAYED IN APPLICATION SETTINGS>"
-ClientSecret="<CLIENT SECRET DISPLAYED IN APPLICATION SETTINGS>"
-```
-
-- Build using Gradle
-
-```bash
-./gradlew assembleDebug
-```
-
-- To get a full list of available tasks
-
-```bash
-./gradlew tasks
-```
+How to Build
+------------
+1. Install Android SDK platform & build-tools.
+2. *(Optional for OAuth)* Create an OAuth app at [github.com/settings/developers](https://github.com/settings/developers) with callback URL `gh4a://oauth`, or configure credentials in-app under **Settings → OAuth app credentials**.
+3. Create `client.properties` in the project root:
+   ```properties
+   ClientId="<CLIENT_ID>"
+   ClientSecret="<CLIENT_SECRET>"
+   ```
+4. Build with `./gradlew assembleDebug` (or `./gradlew assembleRelease`).
 
 Open Source Libraries
 ---------------------
