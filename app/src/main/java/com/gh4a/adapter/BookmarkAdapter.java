@@ -21,6 +21,9 @@ import com.gh4a.utils.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.reactivex.Completable;
+import io.reactivex.schedulers.Schedulers;
+
 public class BookmarkAdapter extends RecyclerView.Adapter<BookmarkAdapter.ViewHolder> implements
         View.OnClickListener {
     public interface OnItemInteractListener {
@@ -71,13 +74,26 @@ public class BookmarkAdapter extends RecyclerView.Adapter<BookmarkAdapter.ViewHo
     }
 
     public void updateOrder(Context context) {
+        if (mCursor == null || mCursor.isClosed()) {
+            return;
+        }
+        final List<long[]> updates = new ArrayList<>();
         for (int newPosition = 0; newPosition < mPositions.size(); newPosition++) {
             Integer oldPosition = mPositions.get(newPosition);
             if (newPosition != oldPosition && mCursor.moveToPosition(oldPosition)) {
                 long id = mCursor.getLong(mIdColumnIndex);
-                BookmarksProvider.reorderBookmark(context, id, newPosition);
+                updates.add(new long[] { id, newPosition });
             }
         }
+        if (updates.isEmpty()) {
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
+        Completable.fromAction(() -> {
+            for (long[] update : updates) {
+                BookmarksProvider.reorderBookmark(appContext, update[0], (int) update[1]);
+            }
+        }).subscribeOn(Schedulers.io()).subscribe();
     }
 
     private boolean moveCursorToPosition(int position) {
@@ -160,12 +176,17 @@ public class BookmarkAdapter extends RecyclerView.Adapter<BookmarkAdapter.ViewHo
 
         updateOrder(context);
 
+        final Context appContext = context.getApplicationContext();
         Uri uri = ContentUris.withAppendedId(BookmarksProvider.Columns.CONTENT_URI, id);
-        context.getContentResolver().delete(uri, null, null);
+        Completable.fromAction(() -> appContext.getContentResolver().delete(uri, null, null))
+                .subscribeOn(Schedulers.io())
+                .subscribe();
 
         Snackbar.make(viewHolder.itemView, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo,
-                        v -> BookmarksProvider.saveBookmark(context, name, type, url, extraData, false))
+                .setAction(R.string.undo, v -> Completable.fromAction(() ->
+                        BookmarksProvider.saveBookmarkInternal(appContext, name, type, url, extraData))
+                        .subscribeOn(Schedulers.io())
+                        .subscribe())
                 .show();
     }
 
