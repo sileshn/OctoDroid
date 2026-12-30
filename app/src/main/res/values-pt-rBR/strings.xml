@@ -35,6 +35,13 @@
     <string name="oauth_imported">Credenciais OAuth importadas</string>
     <string name="oauth_export_failed">Falha ao exportar credenciais OAuth</string>
     <string name="oauth_import_failed">Falha ao importar credenciais OAuth</string>
+    <string name="oauth_backup_password">Senha</string>
+    <string name="oauth_export_password_title">Proteger exportação (opcional)</string>
+    <string name="oauth_export_password_hint">Digite uma senha para criptografar o arquivo exportado com AES-256-GCM, ou deixe em branco para JSON simples.</string>
+    <string name="oauth_import_password_title">Digite a senha do backup</string>
+    <string name="oauth_import_password_hint">Este arquivo de credenciais OAuth está criptografado. Digite a senha para importar.</string>
+    <string name="oauth_wrong_password">Senha incorreta ou arquivo corrompido</string>
+    <string name="oauth_export_unencrypted">Exportar sem criptografia</string>
     <string name="clear">Limpar</string>
     <string name="login_token_hint">Crie um token clássico ou refinado com os escopos repo, user, gist, read:org e notifications em <a href="https://github.com/settings/tokens">github.com/settings/tokens</a>.</string>
     <string name="explore_github">Explorar o GitHub</string>

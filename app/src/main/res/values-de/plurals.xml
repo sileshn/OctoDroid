@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="issue">
+        <item quantity="one">1 Issue</item>
+        <item quantity="other">%d Issues</item>
+    </plurals>
+
+    <plurals name="pull_request">
+        <item quantity="one">1 Pull Request</item>
+        <item quantity="other">%d Pull Requests</item>
+    </plurals>
+
+    <plurals name="star">
+        <item quantity="one">1 Stern</item>
+        <item quantity="other">%d Sterne</item>
+    </plurals>
+
+    <plurals name="fork">
+        <item quantity="one">1 Fork</item>
+        <item quantity="other">%d Forks</item>
+    </plurals>
+
+    <plurals name="follower">
+        <item quantity="one">1 Follower</item>
+        <item quantity="other">%d Follower</item>
+    </plurals>
+
+    <plurals name="follower_and_self">
+        <item quantity="one">Dir und 1 weiterem Benutzer gefolgt</item>
+        <item quantity="other">Dir und %d weiteren Benutzern gefolgt</item>
+    </plurals>
+
+    <plurals name="following">
+        <item quantity="one">Folgt 1 Benutzer</item>
+        <item quantity="other">Folgt %d Benutzern</item>
+    </plurals>
+
+    <plurals name="gist">
+        <item quantity="one">1 Gist</item>
+        <item quantity="other">%d Gists</item>
+    </plurals>
+
+    <plurals name="member">
+        <item quantity="one">1 Mitglied</item>
+        <item quantity="other">%d Mitglieder</item>
+    </plurals>
+
+    <plurals name="repository">
+        <item quantity="one">1 Repository</item>
+        <item quantity="other">%d Repositorys</item>
+    </plurals>
+
+    <plurals name="watcher">
+        <item quantity="one">1 Beobachter</item>
+        <item quantity="other">%d Beobachter</item>
+    </plurals>
+
+    <plurals name="page">
+        <item quantity="one">eine Seite</item>
+        <item quantity="other">%d Seiten</item>
+    </plurals>
+
+    <plurals name="contributor_extra_data">
+        <item quantity="one">%1$d Beitrag</item>
+        <item quantity="other">%1$d Beiträge</item>
+    </plurals>
+</resources>

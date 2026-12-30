@@ -35,6 +35,13 @@
     <string name="oauth_imported">OAuth 凭据已导入</string>
     <string name="oauth_export_failed">导出 OAuth 凭据失败</string>
     <string name="oauth_import_failed">导入 OAuth 凭据失败</string>
+    <string name="oauth_backup_password">密码</string>
+    <string name="oauth_export_password_title">保护导出文件（可选）</string>
+    <string name="oauth_export_password_hint">输入密码以使用 AES-256-GCM 加密导出文件，或留空以导出明文 JSON。</string>
+    <string name="oauth_import_password_title">输入备份密码</string>
+    <string name="oauth_import_password_hint">此 OAuth 凭据文件已加密，请输入密码以导入。</string>
+    <string name="oauth_wrong_password">密码错误或文件已损坏</string>
+    <string name="oauth_export_unencrypted">不加密导出</string>
     <string name="clear">清除</string>
     <string name="login_token_hint">请在 <a href="https://github.com/settings/tokens">github.com/settings/tokens</a> 创建一个包含 repo、user、gist、read:org 和 notifications 权限的 Classic 或 Fine-grained 访问令牌。</string>
     <string name="explore_github">探索 GitHub</string>

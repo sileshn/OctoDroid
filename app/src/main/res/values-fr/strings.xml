@@ -35,6 +35,13 @@
     <string name="oauth_imported">Identifiants OAuth importés</string>
     <string name="oauth_export_failed">Échec de l\'exportation des identifiants OAuth</string>
     <string name="oauth_import_failed">Échec de l\'importation des identifiants OAuth</string>
+    <string name="oauth_backup_password">Mot de passe</string>
+    <string name="oauth_export_password_title">Protéger l\'exportation (facultatif)</string>
+    <string name="oauth_export_password_hint">Saisissez un mot de passe pour chiffrer le fichier exporté avec AES-256-GCM, ou laissez vide pour du JSON en clair.</string>
+    <string name="oauth_import_password_title">Saisissez le mot de passe de sauvegarde</string>
+    <string name="oauth_import_password_hint">Ce fichier d\'identifiants OAuth est chiffré. Saisissez son mot de passe pour l\'importer.</string>
+    <string name="oauth_wrong_password">Mot de passe incorrect ou fichier corrompu</string>
+    <string name="oauth_export_unencrypted">Exporter sans chiffrement</string>
     <string name="clear">Effacer</string>
     <string name="login_token_hint">Créez un jeton classique ou affiné avec les portées repo, user, gist, read:org et notifications sur <a href="https://github.com/settings/tokens">github.com/settings/tokens</a>.</string>
     <string name="explore_github">Explorer GitHub</string>

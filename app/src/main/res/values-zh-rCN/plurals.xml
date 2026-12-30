@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="issue">
+        <item quantity="other">%d 个议题</item>
+    </plurals>
+
+    <plurals name="pull_request">
+        <item quantity="other">%d 个拉取请求</item>
+    </plurals>
+
+    <plurals name="star">
+        <item quantity="other">%d 颗星</item>
+    </plurals>
+
+    <plurals name="fork">
+        <item quantity="other">%d 个 Fork</item>
+    </plurals>
+
+    <plurals name="follower">
+        <item quantity="other">被 %d 位用户关注</item>
+    </plurals>
+
+    <plurals name="follower_and_self">
+        <item quantity="other">你和其他 %d 位用户已关注</item>
+    </plurals>
+
+    <plurals name="following">
+        <item quantity="other">正在关注 %d 位用户</item>
+    </plurals>
+
+    <plurals name="gist">
+        <item quantity="other">%d 个 Gist</item>
+    </plurals>
+
+    <plurals name="member">
+        <item quantity="other">%d 位成员</item>
+    </plurals>
+
+    <plurals name="repository">
+        <item quantity="other">%d 个仓库</item>
+    </plurals>
+
+    <plurals name="watcher">
+        <item quantity="other">%d 位关注者</item>
+    </plurals>
+
+    <plurals name="page">
+        <item quantity="other">%d 个页面</item>
+    </plurals>
+
+    <plurals name="contributor_extra_data">
+        <item quantity="other">%1$d 次贡献</item>
+    </plurals>
+</resources>

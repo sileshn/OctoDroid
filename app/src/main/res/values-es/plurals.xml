@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="issue">
+        <item quantity="one">1 issue</item>
+        <item quantity="other">%d issues</item>
+    </plurals>
+
+    <plurals name="pull_request">
+        <item quantity="one">1 pull request</item>
+        <item quantity="other">%d pull requests</item>
+    </plurals>
+
+    <plurals name="star">
+        <item quantity="one">1 estrella</item>
+        <item quantity="other">%d estrellas</item>
+    </plurals>
+
+    <plurals name="fork">
+        <item quantity="one">1 fork</item>
+        <item quantity="other">%d forks</item>
+    </plurals>
+
+    <plurals name="follower">
+        <item quantity="one">Seguido por 1 usuario</item>
+        <item quantity="other">Seguido por %d usuarios</item>
+    </plurals>
+
+    <plurals name="follower_and_self">
+        <item quantity="one">Seguido por ti y 1 usuario más</item>
+        <item quantity="other">Seguido por ti y %d usuarios más</item>
+    </plurals>
+
+    <plurals name="following">
+        <item quantity="one">Siguiendo a 1 usuario</item>
+        <item quantity="other">Siguiendo a %d usuarios</item>
+    </plurals>
+
+    <plurals name="gist">
+        <item quantity="one">1 gist</item>
+        <item quantity="other">%d gists</item>
+    </plurals>
+
+    <plurals name="member">
+        <item quantity="one">1 miembro</item>
+        <item quantity="other">%d miembros</item>
+    </plurals>
+
+    <plurals name="repository">
+        <item quantity="one">1 repositorio</item>
+        <item quantity="other">%d repositorios</item>
+    </plurals>
+
+    <plurals name="watcher">
+        <item quantity="one">1 observador</item>
+        <item quantity="other">%d observadores</item>
+    </plurals>
+
+    <plurals name="page">
+        <item quantity="one">una página</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+
+    <plurals name="contributor_extra_data">
+        <item quantity="one">%1$d contribución</item>
+        <item quantity="other">%1$d contribuciones</item>
+    </plurals>
+</resources>

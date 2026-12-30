@@ -31,6 +31,7 @@ import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.activities.IssueListActivity;
 import com.gh4a.activities.RepositoryActivity;
+import com.gh4a.utils.OAuthBackupCrypto;
 import com.gh4a.utils.RxUtils;
 import com.gh4a.utils.StringUtils;
 import com.gh4a.worker.NotificationsWorker;
@@ -215,12 +216,15 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         private TextInputEditText mClientSecretView;
         private String mPendingExportId;
         private String mPendingExportSecret;
+        private char[] mPendingExportPassword;
 
         private final ActivityResultLauncher<String> mExportLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument("application/json"),
                 uri -> {
                     if (uri != null && mPendingExportId != null && mPendingExportSecret != null) {
-                        exportCredentials(uri, mPendingExportId, mPendingExportSecret);
+                        exportCredentials(uri, mPendingExportId, mPendingExportSecret,
+                                mPendingExportPassword);
+                        mPendingExportPassword = null;
                     }
                 });
 
@@ -263,7 +267,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 }
                 mPendingExportId = id;
                 mPendingExportSecret = secret;
-                mExportLauncher.launch("octodroid-oauth.json");
+                promptForExportPassword();
             });
 
             MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
@@ -310,18 +314,74 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             super.onDestroy();
         }
 
+        private void promptForExportPassword() {
+            View pwdView = LayoutInflater.from(requireContext())
+                    .inflate(R.layout.oauth_password_dialog, null);
+            TextView hint = pwdView.findViewById(R.id.password_hint);
+            hint.setText(R.string.oauth_export_password_hint);
+            TextInputEditText pwdInput = pwdView.findViewById(R.id.oauth_backup_password_input);
+
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.oauth_export_password_title)
+                    .setView(pwdView)
+                    .setPositiveButton(R.string.export_oauth, (dialog, which) -> {
+                        String pwd = getTrimmedText(pwdInput);
+                        mPendingExportPassword = pwd.isEmpty() ? null : pwd.toCharArray();
+                        mExportLauncher.launch("octodroid-oauth.json");
+                    })
+                    .setNeutralButton(R.string.oauth_export_unencrypted, (dialog, which) -> {
+                        mPendingExportPassword = null;
+                        mExportLauncher.launch("octodroid-oauth.json");
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+        }
+
+        private void promptForImportPassword(@NonNull JSONObject encryptedWrapper) {
+            Context appContext = requireContext().getApplicationContext();
+            View pwdView = LayoutInflater.from(requireContext())
+                    .inflate(R.layout.oauth_password_dialog, null);
+            TextView hint = pwdView.findViewById(R.id.password_hint);
+            hint.setText(R.string.oauth_import_password_hint);
+            TextInputEditText pwdInput = pwdView.findViewById(R.id.oauth_backup_password_input);
+
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.oauth_import_password_title)
+                    .setView(pwdView)
+                    .setPositiveButton(R.string.import_oauth, (dialog, which) -> {
+                        String pwd = getTrimmedText(pwdInput);
+                        if (pwd.isEmpty()) {
+                            Toast.makeText(appContext, R.string.oauth_wrong_password,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        mDisposables.add(Single.fromCallable(() -> {
+                            JSONObject plain = OAuthBackupCrypto.decrypt(
+                                    encryptedWrapper, pwd.toCharArray());
+                            return extractPair(plain);
+                        }).compose(RxUtils::doInBackground).subscribe(
+                                pair -> applyImportedPair(appContext, pair),
+                                e -> Toast.makeText(appContext, R.string.oauth_wrong_password,
+                                        Toast.LENGTH_LONG).show()));
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+        }
+
         private void exportCredentials(@NonNull Uri targetUri, @NonNull String clientId,
-                @NonNull String clientSecret) {
+                @NonNull String clientSecret, char[] password) {
             Context appContext = requireContext().getApplicationContext();
             mDisposables.add(Completable.fromAction(() -> {
                 JSONObject json = new JSONObject();
                 json.put("client_id", clientId);
                 json.put("client_secret", clientSecret);
+                JSONObject outputJson = password != null
+                        ? OAuthBackupCrypto.encrypt(json, password) : json;
                 try (OutputStream out = appContext.getContentResolver().openOutputStream(targetUri)) {
                     if (out == null) {
                         throw new IllegalStateException("Could not open output stream");
                     }
-                    out.write(json.toString(2).getBytes(StandardCharsets.UTF_8));
+                    out.write(outputJson.toString(2).getBytes(StandardCharsets.UTF_8));
                 }
             }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe(
                     () -> Toast.makeText(appContext, R.string.oauth_exported,
@@ -346,26 +406,42 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                     }
                     content = buffer.toString(StandardCharsets.UTF_8.name());
                 }
-                JSONObject json = new JSONObject(content);
-                String id = json.optString("client_id", "").trim();
-                String secret = json.optString("client_secret", "").trim();
-                if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
-                    throw new IllegalArgumentException("Missing client_id or client_secret");
+                return new JSONObject(content);
+            }).compose(RxUtils::doInBackground).subscribe(json -> {
+                if (OAuthBackupCrypto.isEncrypted(json)) {
+                    promptForImportPassword(json);
+                } else {
+                    try {
+                        applyImportedPair(appContext, extractPair(json));
+                    } catch (IllegalArgumentException e) {
+                        Toast.makeText(appContext, R.string.oauth_import_failed,
+                                Toast.LENGTH_LONG).show();
+                    }
                 }
-                return new String[] { id, secret };
-            }).compose(RxUtils::doInBackground).subscribe(pair -> {
-                Gh4Application.get().setOauthCredentials(pair[0], pair[1]);
-                if (mClientIdView != null) {
-                    mClientIdView.setText(pair[0]);
-                }
-                if (mClientSecretView != null) {
-                    mClientSecretView.setText(pair[1]);
-                }
-                Toast.makeText(appContext, R.string.oauth_imported, Toast.LENGTH_SHORT).show();
-                getParentFragmentManager().setFragmentResult(
-                        REQUEST_KEY_OAUTH_CREDENTIALS, new Bundle());
             }, e -> Toast.makeText(appContext, R.string.oauth_import_failed,
                     Toast.LENGTH_LONG).show()));
+        }
+
+        private void applyImportedPair(Context appContext, String[] pair) {
+            Gh4Application.get().setOauthCredentials(pair[0], pair[1]);
+            if (mClientIdView != null) {
+                mClientIdView.setText(pair[0]);
+            }
+            if (mClientSecretView != null) {
+                mClientSecretView.setText(pair[1]);
+            }
+            Toast.makeText(appContext, R.string.oauth_imported, Toast.LENGTH_SHORT).show();
+            getParentFragmentManager().setFragmentResult(
+                    REQUEST_KEY_OAUTH_CREDENTIALS, new Bundle());
+        }
+
+        private static String[] extractPair(JSONObject json) {
+            String id = json.optString("client_id", "").trim();
+            String secret = json.optString("client_secret", "").trim();
+            if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
+                throw new IllegalArgumentException("Missing client_id or client_secret");
+            }
+            return new String[] { id, secret };
         }
 
         private static String getTrimmedText(TextInputEditText view) {
