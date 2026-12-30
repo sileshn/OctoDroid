@@ -95,6 +95,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import io.reactivex.Single;
+import io.reactivex.schedulers.Schedulers;
 import retrofit2.Response;
 
 public abstract class EventListFragment extends PagedDataBaseFragment<GitHubEvent> {
@@ -530,13 +531,18 @@ public abstract class EventListFragment extends PagedDataBaseFragment<GitHubEven
                 if (event.type() == GitHubEventType.PullRequestEvent) {
                     PullRequestPayload payload = (PullRequestPayload) event.payload();
                     Single<Response<PullRequest>> prSingle = prService.getPullRequest(
-                            repoOwnerAndName.first, repoOwnerAndName.second, payload.number());
+                            repoOwnerAndName.first, repoOwnerAndName.second, payload.number())
+                            .subscribeOn(Schedulers.io());
                     prSingles.put(new PrIdentifier(event.repo(), payload.number()), prSingle);
                 } else if (event.type() == GitHubEventType.PushEvent) {
                     PushPayload payload = (PushPayload) event.payload();
+                    if (payload.commits() != null && !payload.commits().isEmpty()) {
+                        continue;
+                    }
                     Single<Response<CommitCompare>> pushSingle = commitService.compareCommits(
                             repoOwnerAndName.first, repoOwnerAndName.second,
-                            payload.before(), payload.head());
+                            payload.before(), payload.head())
+                            .subscribeOn(Schedulers.io());
                     pushSingles.put(new PushIdentifier(event.repo(),
                             payload.before(), payload.head()), pushSingle);
                 }
@@ -548,12 +554,14 @@ public abstract class EventListFragment extends PagedDataBaseFragment<GitHubEven
 
             List<Single<Pair<?, Response<?>>>> singlesWithId = new ArrayList<>();
             for (Map.Entry<PrIdentifier, Single<Response<PullRequest>>> entry : prSingles.entrySet()) {
-                singlesWithId.add(entry.getValue().map(prResp ->
-                        Pair.create(entry.getKey(), prResp)));
+                singlesWithId.add(entry.getValue()
+                        .<Pair<?, Response<?>>>map(prResp -> Pair.create(entry.getKey(), prResp))
+                        .onErrorReturn(e -> Pair.create(entry.getKey(), null)));
             }
             for (Map.Entry<PushIdentifier, Single<Response<CommitCompare>>> entry : pushSingles.entrySet()) {
-                singlesWithId.add(entry.getValue().map(commitsResp ->
-                        Pair.create(entry.getKey(), commitsResp)));
+                singlesWithId.add(entry.getValue()
+                        .<Pair<?, Response<?>>>map(commitsResp -> Pair.create(entry.getKey(), commitsResp))
+                        .onErrorReturn(e -> Pair.create(entry.getKey(), null)));
             }
 
             return Single.zip(singlesWithId, responses -> {
@@ -568,7 +576,7 @@ public abstract class EventListFragment extends PagedDataBaseFragment<GitHubEven
                             if (entry.first instanceof PrIdentifier prId &&
                                     prId.repo.equals(event.repo()) &&
                                     prId.prNumber == payload.number()) {
-                                if (entry.second.isSuccessful()) {
+                                if (entry.second != null && entry.second.isSuccessful()) {
                                     newPayload = payload.toBuilder()
                                             .pullRequest((PullRequest) entry.second.body())
                                             .build();
@@ -584,7 +592,7 @@ public abstract class EventListFragment extends PagedDataBaseFragment<GitHubEven
                                     pushId.repo.equals(event.repo()) &&
                                     pushId.base.equals(payload.before()) &&
                                     pushId.head.equals(payload.head())) {
-                                if (entry.second.isSuccessful()) {
+                                if (entry.second != null && entry.second.isSuccessful()) {
                                     CommitCompare compare = (CommitCompare) entry.second.body();
                                     List<GitCommit> newCommits = new ArrayList<>();
                                     for (Commit commit : compare.commits()) {
