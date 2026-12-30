@@ -148,7 +148,7 @@
 
         <activity
             android:name=".activities.SettingsActivity"
-            android:title="@string/settings" />
+            android:label="@string/settings" />
 
         <activity android:name=".resolver.BrowseFilter"
             android:excludeFromRecents="true"

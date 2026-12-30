@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="text_size_items">
+        <item>Kleinste</item>
+        <item>Kleiner</item>
+        <item>Normal</item>
+        <item>Größer</item>
+        <item>Größte</item>
+    </string-array>
+    <string-array name="load_gif_mode_items">
+        <item>Nicht laden</item>
+        <item>Nur über WLAN laden</item>
+        <item>Immer laden</item>
+    </string-array>
+    <string-array name="filter_participating">
+        <item>Beliebig</item>
+        <item>Beteiligt</item>
+        <item>Nicht beteiligt</item>
+    </string-array>
+    <string-array name="notification_interval_items">
+        <item>15 Minuten</item>
+        <item>20 Minuten</item>
+        <item>30 Minuten</item>
+        <item>1 Stunde</item>
+        <item>2 Stunden</item>
+        <item>3 Stunden</item>
+        <item>6 Stunden</item>
+    </string-array>
+</resources>
