@@ -9,6 +9,6 @@ public interface GitHubFeedService {
     @GET("{url}")
     Single<Response<GitHubFeed>> getFeed(@Path(value = "url", encoded = true) String url);
 
-    @GET("https://github.blog/all.atom")
+    @GET("https://blog.github.com/all.atom")
     Single<Response<GitHubFeed>> getBlogFeed();
 }

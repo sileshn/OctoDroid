@@ -11,7 +11,6 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatDialog;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.TwoStatePreference;
@@ -263,58 +262,50 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         public Dialog onCreateDialog(Bundle savedInstanceState) {
             String title = getArguments().getString("title");
             boolean loggedIn = getArguments().getBoolean("loggedIn");
-            return new AboutDialog(getContext(), title, loggedIn);
-        }
-    }
+            Context context = requireContext();
+            View view = LayoutInflater.from(context).inflate(R.layout.about_dialog, null);
 
-    private static class AboutDialog extends AppCompatDialog implements View.OnClickListener {
-        public AboutDialog(Context context, String title, boolean loggedIn) {
-            super(context);
-
-            setContentView(R.layout.about_dialog);
-            setTitle(title);
-
-            TextView tvCopyright = findViewById(R.id.copyright);
+            TextView tvCopyright = view.findViewById(R.id.copyright);
             tvCopyright.setText(R.string.copyright_notice);
 
-            findViewById(R.id.btn_by_email).setOnClickListener(this);
+            View.OnClickListener clickListener = v -> {
+                int id = v.getId();
+                if (id == R.id.btn_by_email) {
+                    Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                    sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {
+                            context.getString(R.string.my_email)
+                    });
+                    sendIntent.setType("message/rfc822");
+                    Intent chooserIntent = Intent.createChooser(sendIntent,
+                            context.getString(R.string.send_email_title));
+                    context.startActivity(chooserIntent);
+                } else if (id == R.id.btn_by_gh4a) {
+                    Intent intent = IssueListActivity.makeIntent(context,
+                            context.getString(R.string.my_username),
+                            context.getString(R.string.my_repo));
+                    context.startActivity(intent);
+                } else if (id == R.id.btn_gh4a) {
+                    Intent intent = RepositoryActivity.makeIntent(context,
+                            context.getString(R.string.my_username),
+                            context.getString(R.string.my_repo));
+                    context.startActivity(intent);
+                }
+            };
 
-            View newIssueButton = findViewById(R.id.btn_by_gh4a);
+            view.findViewById(R.id.btn_by_email).setOnClickListener(clickListener);
+            View newIssueButton = view.findViewById(R.id.btn_by_gh4a);
             if (loggedIn) {
-                newIssueButton.setOnClickListener(this);
+                newIssueButton.setOnClickListener(clickListener);
             } else {
                 newIssueButton.setVisibility(View.GONE);
             }
+            view.findViewById(R.id.btn_gh4a).setOnClickListener(clickListener);
 
-            findViewById(R.id.btn_gh4a).setOnClickListener(this);
-        }
-
-        @Override
-        public void onClick(View view) {
-            Context context = getContext();
-            int id = view.getId();
-
-            if (id == R.id.btn_by_email) {
-                Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{
-                        context.getString(R.string.my_email)
-                });
-                sendIntent.setType("message/rfc822");
-
-                Intent chooserIntent = Intent.createChooser(sendIntent,
-                        context.getString(R.string.send_email_title));
-                context.startActivity(chooserIntent);
-            } else if (id == R.id.btn_by_gh4a) {
-                Intent intent = IssueListActivity.makeIntent(context,
-                        context.getString(R.string.my_username),
-                        context.getString(R.string.my_repo));
-                context.startActivity(intent);
-            } else if (id == R.id.btn_gh4a) {
-                Intent intent = RepositoryActivity.makeIntent(context,
-                        context.getString(R.string.my_username),
-                        context.getString(R.string.my_repo));
-                context.startActivity(intent);
-            }
+            return new AlertDialog.Builder(context)
+                    .setTitle(title)
+                    .setView(view)
+                    .setPositiveButton(R.string.ok, null)
+                    .create();
         }
     }
 
