@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.core.util.Pair;
@@ -289,6 +290,12 @@ public class RepositoryActivity extends BaseFragmentPagerActivity implements
     @Override
     protected Intent navigateUp() {
         return UserActivity.makeIntent(this, mRepoOwner);
+    }
+
+    @Nullable
+    @Override
+    protected Uri getActivityUri() {
+        return IntentUtils.createBaseUriForRepo(mRepoOwner, mRepoName).build();
     }
 
     @Override

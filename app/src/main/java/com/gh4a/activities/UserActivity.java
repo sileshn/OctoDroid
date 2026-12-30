@@ -150,6 +150,12 @@ public class UserActivity extends BaseFragmentPagerActivity {
         return getToplevelActivityIntent();
     }
 
+    @Nullable
+    @Override
+    protected Uri getActivityUri() {
+        return mUserLogin != null ? IntentUtils.createBaseUriForUser(mUserLogin).build() : null;
+    }
+
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         Uri url = IntentUtils.createBaseUriForUser(mUserLogin).build();

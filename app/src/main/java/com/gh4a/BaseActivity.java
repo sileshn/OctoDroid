@@ -698,6 +698,16 @@ public abstract class BaseActivity extends AppCompatActivity implements
                 messageView.setText(R.string.load_failure_explanation);
                 retryButton.setVisibility(View.VISIBLE);
             }
+
+            View openBrowserButton = error.findViewById(R.id.open_browser_button);
+            Uri activityUri = getActivityUri();
+            if (activityUri != null) {
+                openBrowserButton.setVisibility(View.VISIBLE);
+                openBrowserButton.setOnClickListener(v -> IntentUtils.launchBrowser(this, activityUri));
+            } else {
+                openBrowserButton.setVisibility(View.GONE);
+            }
+
             error.setVisibility(View.VISIBLE);
         } else {
             error.setVisibility(View.GONE);
