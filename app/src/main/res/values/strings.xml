@@ -182,6 +182,7 @@
     <string name="repo_type_member">Member</string>
     <string name="repo_type_public">Public</string>
     <string name="repo_type_private">Private</string>
+    <string name="repo_type_archived">Archived</string>
     <string name="repo_type_sources">Sources</string>
     <string name="repo_type_forks">Forks</string>
     <string name="repo_type_watched">Watched</string>

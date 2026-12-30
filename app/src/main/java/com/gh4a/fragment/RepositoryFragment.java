@@ -39,6 +39,7 @@ import com.gh4a.activities.ForkListActivity;
 import com.gh4a.activities.IssueListActivity;
 import com.gh4a.activities.ReleaseListActivity;
 import com.gh4a.activities.RepositoryActivity;
+import com.gh4a.activities.SearchActivity;
 import com.gh4a.activities.StargazerListActivity;
 import com.gh4a.activities.UserActivity;
 import com.gh4a.activities.WatcherListActivity;
@@ -51,6 +52,8 @@ import com.gh4a.utils.RxUtils;
 import com.gh4a.utils.StringUtils;
 import com.gh4a.utils.UiUtils;
 import com.gh4a.widget.IntentSpan;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.meisolsson.githubsdk.model.Permissions;
 import com.meisolsson.githubsdk.model.Repository;
 import com.meisolsson.githubsdk.model.SearchPage;
@@ -64,6 +67,7 @@ import com.gh4a.widget.OverviewRow;
 import com.vdurmont.emoji.EmojiParser;
 
 import java.net.HttpURLConnection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -233,6 +237,26 @@ public class RepositoryFragment extends LoadingFragmentBase implements
         fillTextView(R.id.tv_desc, 0, mRepository.description());
         fillTextView(R.id.tv_url, 0, mRepository.homepage());
 
+        ChipGroup topicsGroup = mContentView.findViewById(R.id.repo_topics);
+        List<String> topics = mRepository.topics();
+        topicsGroup.removeAllViews();
+        if (topics != null && !topics.isEmpty()) {
+            for (String topic : topics) {
+                if (StringUtils.isBlank(topic)) {
+                    continue;
+                }
+                Chip chip = new Chip(topicsGroup.getContext());
+                chip.setText(topic);
+                chip.setEnsureMinTouchTargetSize(false);
+                chip.setOnClickListener(v -> startActivity(SearchActivity.makeIntent(
+                        getActivity(), "topic:" + topic, SearchActivity.SEARCH_TYPE_REPO, true)));
+                topicsGroup.addView(chip);
+            }
+            topicsGroup.setVisibility(topicsGroup.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        } else {
+            topicsGroup.setVisibility(View.GONE);
+        }
+
         final String owner = mRepository.owner().login();
         final String name = mRepository.name();
 
@@ -249,6 +273,9 @@ public class RepositoryFragment extends LoadingFragmentBase implements
         OverviewRow privateRow = mContentView.findViewById(R.id.private_row);
         privateRow.setVisibility(mRepository.isPrivate() ? View.VISIBLE : View.GONE);
 
+        OverviewRow archivedRow = mContentView.findViewById(R.id.archived_row);
+        archivedRow.setVisibility(Boolean.TRUE.equals(mRepository.isArchived()) ? View.VISIBLE : View.GONE);
+
         OverviewRow languageRow = mContentView.findViewById(R.id.language_row);
         languageRow.setVisibility(StringUtils.isBlank(mRepository.language())
                 ? View.GONE : View.VISIBLE);
@@ -256,6 +283,7 @@ public class RepositoryFragment extends LoadingFragmentBase implements
 
         boolean showOverviewRowDivider = forkParentRow.getVisibility() == View.VISIBLE
                 || privateRow.getVisibility() == View.VISIBLE
+                || archivedRow.getVisibility() == View.VISIBLE
                 || languageRow.getVisibility() == View.VISIBLE;
         mContentView.findViewById(R.id.repository_overview_row_divider)
                 .setVisibility(showOverviewRowDivider ? View.VISIBLE : View.GONE);
