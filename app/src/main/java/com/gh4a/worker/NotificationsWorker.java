@@ -76,7 +76,6 @@ public class NotificationsWorker extends Worker {
                 .addTag(WORK_TAG)
                 .build();
         Log.d(TAG, "Scheduling notification fetch to happen every " + intervalMinutes + " min");
-        WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG);
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_TAG,
                 ExistingPeriodicWorkPolicy.REPLACE, request);
     }
@@ -169,7 +168,7 @@ public class NotificationsWorker extends Worker {
             }
         } catch (Exception e) {
             Log.d(TAG, "Failed fetching notifications", e);
-            return Result.failure();
+            return Result.retry();
         }
 
         synchronized (sPrefsLock) {

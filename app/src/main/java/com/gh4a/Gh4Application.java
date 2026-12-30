@@ -116,7 +116,7 @@ public class Gh4Application extends Application implements
 
         prefs.registerOnSharedPreferenceChangeListener(this);
         updateTheme(prefs);
-        if (true || BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG) {
             Traceur.enableLogging();
         }
 
