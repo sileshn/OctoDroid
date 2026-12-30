@@ -31,6 +31,12 @@
     <string name="oauth_credentials_cleared">Custom OAuth credentials cleared</string>
     <string name="oauth_credentials_incomplete">Enter both Client ID and Client Secret</string>
     <string name="configure_oauth">Configure OAuth credentials</string>
+    <string name="export_oauth">Export JSON</string>
+    <string name="import_oauth">Import JSON</string>
+    <string name="oauth_exported">OAuth credentials exported</string>
+    <string name="oauth_imported">OAuth credentials imported</string>
+    <string name="oauth_export_failed">Failed to export OAuth credentials</string>
+    <string name="oauth_import_failed">Failed to import OAuth credentials</string>
     <string name="clear">Clear</string>
     <string name="login_token_hint">Create a classic or fine-grained token with repo, user, gist, read:org, and notifications scopes at <a href="https://github.com/settings/tokens">github.com/settings/tokens</a>.</string>
     <string name="explore_github">Explore GitHub</string>

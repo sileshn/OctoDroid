@@ -6,8 +6,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.appcompat.app.AlertDialog;
@@ -28,12 +31,26 @@ import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.activities.IssueListActivity;
 import com.gh4a.activities.RepositoryActivity;
+import com.gh4a.utils.RxUtils;
 import com.gh4a.utils.StringUtils;
 import com.gh4a.worker.NotificationsWorker;
 import com.gh4a.widget.IntegerListPreference;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+import io.reactivex.Completable;
+import io.reactivex.Single;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.disposables.CompositeDisposable;
+import io.reactivex.schedulers.Schedulers;
 
 public class SettingsFragment extends PreferenceFragmentCompat implements
         Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
@@ -193,19 +210,61 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
     }
 
     public static class OAuthCredentialsDialogFragment extends DialogFragment {
+        private final CompositeDisposable mDisposables = new CompositeDisposable();
+        private TextInputEditText mClientIdView;
+        private TextInputEditText mClientSecretView;
+        private String mPendingExportId;
+        private String mPendingExportSecret;
+
+        private final ActivityResultLauncher<String> mExportLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("application/json"),
+                uri -> {
+                    if (uri != null && mPendingExportId != null && mPendingExportSecret != null) {
+                        exportCredentials(uri, mPendingExportId, mPendingExportSecret);
+                    }
+                });
+
+        private final ActivityResultLauncher<String[]> mImportLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                uri -> {
+                    if (uri != null) {
+                        importCredentials(uri);
+                    }
+                });
+
         @NonNull
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {
             LayoutInflater inflater = LayoutInflater.from(getContext());
             View view = inflater.inflate(R.layout.oauth_credentials_dialog, null);
-            TextInputEditText clientIdView = view.findViewById(R.id.oauth_client_id);
-            TextInputEditText clientSecretView = view.findViewById(R.id.oauth_client_secret);
+            mClientIdView = view.findViewById(R.id.oauth_client_id);
+            mClientSecretView = view.findViewById(R.id.oauth_client_secret);
 
             Gh4Application app = Gh4Application.get();
             if (app.hasCustomOauthCredentials()) {
-                clientIdView.setText(app.getOauthClientId());
-                clientSecretView.setText(app.getOauthClientSecret());
+                mClientIdView.setText(app.getOauthClientId());
+                mClientSecretView.setText(app.getOauthClientSecret());
             }
+
+            view.findViewById(R.id.oauth_import_button).setOnClickListener(v ->
+                    mImportLauncher.launch(new String[] { "application/json", "text/plain", "*/*" }));
+
+            view.findViewById(R.id.oauth_export_button).setOnClickListener(v -> {
+                String id = getTrimmedText(mClientIdView);
+                String secret = getTrimmedText(mClientSecretView);
+                if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
+                    id = app.getOauthClientId();
+                    secret = app.getOauthClientSecret();
+                }
+                if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
+                    Toast.makeText(getContext(), R.string.oauth_credentials_incomplete,
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                mPendingExportId = id;
+                mPendingExportSecret = secret;
+                mExportLauncher.launch("octodroid-oauth.json");
+            });
 
             MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.oauth_credentials)
@@ -227,10 +286,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             dialog.setOnShowListener(d -> {
                 Button saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                 saveButton.setOnClickListener(v -> {
-                    String id = clientIdView.getText() != null
-                            ? clientIdView.getText().toString().trim() : "";
-                    String secret = clientSecretView.getText() != null
-                            ? clientSecretView.getText().toString().trim() : "";
+                    String id = getTrimmedText(mClientIdView);
+                    String secret = getTrimmedText(mClientSecretView);
                     if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
                         Toast.makeText(getContext(), R.string.oauth_credentials_incomplete,
                                 Toast.LENGTH_SHORT).show();
@@ -245,6 +302,75 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 });
             });
             return dialog;
+        }
+
+        @Override
+        public void onDestroy() {
+            mDisposables.clear();
+            super.onDestroy();
+        }
+
+        private void exportCredentials(@NonNull Uri targetUri, @NonNull String clientId,
+                @NonNull String clientSecret) {
+            Context appContext = requireContext().getApplicationContext();
+            mDisposables.add(Completable.fromAction(() -> {
+                JSONObject json = new JSONObject();
+                json.put("client_id", clientId);
+                json.put("client_secret", clientSecret);
+                try (OutputStream out = appContext.getContentResolver().openOutputStream(targetUri)) {
+                    if (out == null) {
+                        throw new IllegalStateException("Could not open output stream");
+                    }
+                    out.write(json.toString(2).getBytes(StandardCharsets.UTF_8));
+                }
+            }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe(
+                    () -> Toast.makeText(appContext, R.string.oauth_exported,
+                            Toast.LENGTH_SHORT).show(),
+                    e -> Toast.makeText(appContext, R.string.oauth_export_failed,
+                            Toast.LENGTH_LONG).show()));
+        }
+
+        private void importCredentials(@NonNull Uri sourceUri) {
+            Context appContext = requireContext().getApplicationContext();
+            mDisposables.add(Single.fromCallable(() -> {
+                String content;
+                try (InputStream in = appContext.getContentResolver().openInputStream(sourceUri);
+                     ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                    if (in == null) {
+                        throw new IllegalStateException("Could not open input stream");
+                    }
+                    byte[] chunk = new byte[1024];
+                    int read;
+                    while ((read = in.read(chunk)) != -1) {
+                        buffer.write(chunk, 0, read);
+                    }
+                    content = buffer.toString(StandardCharsets.UTF_8.name());
+                }
+                JSONObject json = new JSONObject(content);
+                String id = json.optString("client_id", "").trim();
+                String secret = json.optString("client_secret", "").trim();
+                if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
+                    throw new IllegalArgumentException("Missing client_id or client_secret");
+                }
+                return new String[] { id, secret };
+            }).compose(RxUtils::doInBackground).subscribe(pair -> {
+                Gh4Application.get().setOauthCredentials(pair[0], pair[1]);
+                if (mClientIdView != null) {
+                    mClientIdView.setText(pair[0]);
+                }
+                if (mClientSecretView != null) {
+                    mClientSecretView.setText(pair[1]);
+                }
+                Toast.makeText(appContext, R.string.oauth_imported, Toast.LENGTH_SHORT).show();
+                getParentFragmentManager().setFragmentResult(
+                        REQUEST_KEY_OAUTH_CREDENTIALS, new Bundle());
+            }, e -> Toast.makeText(appContext, R.string.oauth_import_failed,
+                    Toast.LENGTH_LONG).show()));
+        }
+
+        private static String getTrimmedText(TextInputEditText view) {
+            return view != null && view.getText() != null
+                    ? view.getText().toString().trim() : "";
         }
     }
 
