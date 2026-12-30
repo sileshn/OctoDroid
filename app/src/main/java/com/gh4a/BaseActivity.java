@@ -163,6 +163,7 @@ public abstract class BaseActivity extends AppCompatActivity implements
         if (extras != null) {
             onInitExtras(extras);
         }
+        Gh4Application.applyThemeOverlays(this);
         super.onCreate(savedInstanceState);
 
         mRxLoader = new RxLoader(this, LoaderManager.getInstance(this));
@@ -339,11 +340,21 @@ public abstract class BaseActivity extends AppCompatActivity implements
         scheduleTaskDescriptionUpdate();
     }
 
+    protected void transitionHeaderToDefaultColor() {
+        transitionHeaderToColorValues(
+                UiUtils.resolveHeaderColor(this),
+                UiUtils.resolveHeaderStatusBarColor(this));
+    }
+
     protected void transitionHeaderToColor(int colorAttrId, int statusBarColorAttrId) {
-        final AnimatorSet animation = new AnimatorSet();
-        List<Animator> animators = new ArrayList<>();
         int color = UiUtils.resolveColor(this, colorAttrId);
         int statusBarColor = UiUtils.resolveColor(this, statusBarColorAttrId);
+        transitionHeaderToColorValues(color, statusBarColor);
+    }
+
+    private void transitionHeaderToColorValues(int color, int statusBarColor) {
+        final AnimatorSet animation = new AnimatorSet();
+        List<Animator> animators = new ArrayList<>();
 
         for (MaterialShapeDrawable d : mHeaderDrawables) {
             animators.add(createTintTransition(d, color));
@@ -724,12 +735,12 @@ public abstract class BaseActivity extends AppCompatActivity implements
     private void setupHeaderDrawable() {
         ensureContent();
 
-        int primaryColor = UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimary);
+        int primaryColor = UiUtils.resolveHeaderColor(this);
         assignBackground(mLeftDrawerHeader, primaryColor);
         assignBackground(mRightDrawerHeader, primaryColor);
         assignBackground(mHeader, primaryColor);
 
-        int primaryDarkColor = UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimaryDark);
+        int primaryDarkColor = UiUtils.resolveHeaderStatusBarColor(this);
         MaterialShapeDrawable d = MaterialShapeDrawable.createWithElevationOverlay(this);
         d.setTint(primaryDarkColor);
         mDrawerLayout.setStatusBarBackground(d);
@@ -758,8 +769,8 @@ public abstract class BaseActivity extends AppCompatActivity implements
         if (canSwipeToRefresh()) {
             mSwipeLayout.setOnRefreshListener(this);
             mSwipeLayout.setColorSchemeColors(
-                    UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimary), 0,
-                    UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimaryDark), 0
+                    UiUtils.resolveHeaderColor(this), 0,
+                    UiUtils.resolveHeaderStatusBarColor(this), 0
             );
         }
 
@@ -860,12 +871,16 @@ public abstract class BaseActivity extends AppCompatActivity implements
         if (!getTheme().resolveAttribute(baseColorThemeAttr, value, true)) {
             return null;
         }
-        ColorStateList baseColor = ContextCompat.getColorStateList(this, value.resourceId);
+        int defaultColor = value.resourceId != 0
+                ? ContextCompat.getColorStateList(this, value.resourceId).getDefaultColor()
+                : value.data;
+        ColorStateList baseColor = value.resourceId != 0
+                ? ContextCompat.getColorStateList(this, value.resourceId)
+                : ColorStateList.valueOf(defaultColor);
         if (!getTheme().resolveAttribute(androidx.appcompat.R.attr.colorAccent, value, true)) {
             return null;
         }
         int colorAccent = value.data;
-        int defaultColor = baseColor.getDefaultColor();
         final int[] disabledStateSet = { -android.R.attr.state_enabled };
         final int[] checkedStateSet = { android.R.attr.state_checked };
         final int[][] states = { disabledStateSet, checkedStateSet, { 0 } };
@@ -890,8 +905,8 @@ public abstract class BaseActivity extends AppCompatActivity implements
             return;
         }
         mProgress = findViewById(R.id.progress);
-        mProgressColors[0] = UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimary);
-        mProgressColors[1] = UiUtils.resolveColor(this, androidx.appcompat.R.attr.colorPrimaryDark);
+        mProgressColors[0] = UiUtils.resolveHeaderColor(this);
+        mProgressColors[1] = UiUtils.resolveHeaderStatusBarColor(this);
         mProgress.setSmoothProgressDrawableColors(mProgressColors);
 
         mCoordinatorLayout = findViewById(R.id.coordinator_layout);

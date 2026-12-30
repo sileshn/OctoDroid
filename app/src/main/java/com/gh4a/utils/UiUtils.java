@@ -38,6 +38,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 public class UiUtils {
@@ -214,6 +215,20 @@ public class UiUtils {
         int color = a.getColor(0, 0);
         a.recycle();
         return color;
+    }
+
+    public static @AttrRes int getHeaderColorAttr(Context context) {
+        return context.getResources().getBoolean(R.bool.is_dark_theme)
+                ? com.google.android.material.R.attr.colorPrimaryContainer
+                : androidx.appcompat.R.attr.colorPrimary;
+    }
+
+    public static @ColorInt int resolveHeaderColor(Context context) {
+        return resolveColor(context, getHeaderColorAttr(context));
+    }
+
+    public static @ColorInt int resolveHeaderStatusBarColor(Context context) {
+        return ColorUtils.blendARGB(resolveHeaderColor(context), Color.BLACK, 0.15f);
     }
 
     public static abstract class EmptinessWatchingTextWatcher implements TextWatcher {

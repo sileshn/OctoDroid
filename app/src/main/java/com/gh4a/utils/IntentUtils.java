@@ -139,7 +139,7 @@ public class IntentUtils {
 
         if (pkg != null && customTabsEnabled) {
             if (headerColor == 0) {
-                headerColor = UiUtils.resolveColor(activity, androidx.appcompat.R.attr.colorPrimary);
+                headerColor = UiUtils.resolveHeaderColor(activity);
             }
             CustomTabColorSchemeParams colorParams = new CustomTabColorSchemeParams.Builder()
                     .setToolbarColor(headerColor)

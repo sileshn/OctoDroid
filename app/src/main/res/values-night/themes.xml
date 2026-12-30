@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="HeaderTheme" parent="Theme.MaterialComponents">
+    <style name="HeaderTheme" parent="Theme.Material3.Dark">
         <item name="colorAccent">#ffffff</item>
         <item name="colorControlActivated">#ffffff</item>
     </style>
@@ -13,5 +13,8 @@
         <item name="android:layout_marginTop">@dimen/card_top_bottom_margin</item>
         <item name="android:layout_marginBottom">@dimen/card_top_bottom_margin</item>
         <item name="android:foreground">?android:attr/selectableItemBackground</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
     </style>
 </resources>

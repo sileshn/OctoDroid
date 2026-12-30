@@ -12,6 +12,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
 import com.gh4a.utils.ApiHelpers;
@@ -55,6 +56,7 @@ public class CreateReviewActivity extends AppCompatActivity implements
     @Override
     public void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.BottomSheetTheme);
+        Gh4Application.applyThemeOverlays(this);
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.comment_editor);

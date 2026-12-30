@@ -275,7 +275,7 @@ public class IssueActivity extends BaseActivity implements
         mIsCollaborator = null;
         setContentShown(false);
 
-        transitionHeaderToColor(androidx.appcompat.R.attr.colorPrimary, androidx.appcompat.R.attr.colorPrimaryDark);
+        transitionHeaderToDefaultColor();
         mHeader.setVisibility(View.GONE);
 
         if (mFragment != null) {

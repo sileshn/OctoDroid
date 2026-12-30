@@ -9,18 +9,15 @@
         <item name="android:textColor">@android:color/black</item>
     </style>
 
-    <style name="TextAppearance.ItemTitle" parent="TextAppearance.AppCompat.Medium">
+    <style name="TextAppearance.ItemTitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
     </style>
 
-    <style name="TextAppearance.HeaderTitle" parent="TextAppearance.AppCompat.Large">
-        <item name="android:fontFamily">sans-serif-condensed</item>
+    <style name="TextAppearance.HeaderTitle" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="TextAppearance.CountHeaderItem" parent="TextAppearance.AppCompat.Large">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-    </style>
+    <style name="TextAppearance.CountHeaderItem" parent="TextAppearance.Material3.TitleLarge" />
 
     <style name="TextAppearance.Header" parent="TextAppearance.AppCompat.Body1">
         <item name="android:textColor">@color/abc_primary_text_material_dark</item>
@@ -67,15 +64,12 @@
     </style>
 
     <style name="HeaderLabel">
-        <item name="android:textAppearance">@style/TextAppearance.AppCompat.Medium</item>
-        <item name="android:textColor">?attr/colorAccent</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:paddingLeft">@dimen/content_padding</item>
         <item name="android:paddingRight">@dimen/content_padding</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">true</item>
     </style>
 
     <style name="ReactionBarButton" parent="SelectableBorderlessItem">
@@ -94,7 +88,7 @@
     </style>
 
     <style name="CardContainer">
-        <item name="android:background">@color/cardview_light_background</item>
+        <item name="android:background">?attr/colorSurfaceContainerLow</item>
     </style>
 
     <style name="Widget.ActionBar.TabView" parent="Widget.AppCompat.ActionBar.TabView">

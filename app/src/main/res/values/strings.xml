@@ -637,6 +637,10 @@
     <string name="theme_light">Day</string>
     <string name="theme_dark">Night</string>
     <string name="theme_system">Use system setting</string>
+    <string name="dynamic_colors">Dynamic colors</string>
+    <string name="dynamic_colors_summary">Use wallpaper-based Material You colors</string>
+    <string name="amoled_dark">Pure black dark theme</string>
+    <string name="amoled_dark_summary">Use pure black surfaces in dark mode</string>
 
     <string name="use_custom_tabs">Use built-in browser</string>
     <string name="open_links_inside_app">Open links inside the app</string>

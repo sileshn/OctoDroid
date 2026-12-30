@@ -16,6 +16,7 @@
 
 package com.gh4a;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
@@ -26,6 +27,7 @@ import android.util.LongSparseArray;
 import com.gh4a.fragment.SettingsFragment;
 import com.gh4a.utils.StringUtils;
 import com.gh4a.worker.NotificationsWorker;
+import com.google.android.material.color.DynamicColors;
 import com.meisolsson.githubsdk.model.User;
 import com.tspoon.traceur.Traceur;
 
@@ -146,6 +148,23 @@ public class Gh4Application extends Application implements
             default: nightMode = AppCompatDelegate.MODE_NIGHT_NO; break;
         }
         AppCompatDelegate.setDefaultNightMode(nightMode);
+    }
+
+    public static void applyThemeOverlays(@NonNull Activity activity) {
+        Gh4Application app = get();
+        if (app == null) {
+            return;
+        }
+        SharedPreferences prefs = app.getPrefs();
+        if (DynamicColors.isDynamicColorAvailable()
+                && prefs.getBoolean(SettingsFragment.KEY_DYNAMIC_COLORS, true)) {
+            DynamicColors.applyToActivityIfAvailable(activity);
+        }
+        boolean isDark = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (isDark && prefs.getBoolean(SettingsFragment.KEY_AMOLED_DARK, false)) {
+            activity.getTheme().applyStyle(R.style.ThemeOverlay_App_AmoledDark, true);
+        }
     }
 
     @Override

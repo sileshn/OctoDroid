@@ -11,6 +11,20 @@
         android:summary="%s"
         android:title="@string/theme" />
 
+    <SwitchPreference
+        app:iconSpaceReserved="false"
+        android:defaultValue="true"
+        android:key="dynamic_colors"
+        android:summary="@string/dynamic_colors_summary"
+        android:title="@string/dynamic_colors" />
+
+    <SwitchPreference
+        app:iconSpaceReserved="false"
+        android:defaultValue="false"
+        android:key="amoled_dark"
+        android:summary="@string/amoled_dark_summary"
+        android:title="@string/amoled_dark" />
+
     <ListPreference
         app:iconSpaceReserved="false"
         android:defaultValue="newsfeed"

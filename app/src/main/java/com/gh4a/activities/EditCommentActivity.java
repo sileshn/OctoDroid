@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.appcompat.app.AppCompatActivity;
 import android.widget.ImageView;
 
+import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.widget.EditorBottomSheet;
 import com.meisolsson.githubsdk.model.GitHubCommentBase;
@@ -33,6 +34,7 @@ public abstract class EditCommentActivity extends AppCompatActivity implements
     @Override
     public void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.BottomSheetTheme);
+        Gh4Application.applyThemeOverlays(this);
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.comment_editor);
