@@ -3,10 +3,13 @@ package com.gh4a.activities;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuItemCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.core.util.Pair;
@@ -273,10 +276,23 @@ public class RepositoryActivity extends BaseFragmentPagerActivity implements
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         if (mRepository == null) {
+            menu.removeItem(R.id.star);
             menu.removeItem(R.id.ref);
             menu.removeItem(R.id.bookmark);
             menu.removeItem(R.id.zip_download);
         } else {
+            MenuItem starAction = menu.findItem(R.id.star);
+            if (starAction != null) {
+                Boolean isStarred = mRepositoryFragment != null
+                        ? mRepositoryFragment.isStarring() : null;
+                boolean visible = com.gh4a.Gh4Application.get().isAuthorized() && isStarred != null;
+                starAction.setVisible(visible);
+                if (visible) {
+                    starAction.setIcon(isStarred ? R.drawable.icon_star_full : R.drawable.icon_star_empty);
+                    starAction.setTitle(isStarred ? R.string.repo_unstar_action : R.string.repo_star_action);
+                    MenuItemCompat.setIconTintList(starAction, ColorStateList.valueOf(Color.WHITE));
+                }
+            }
             MenuItem bookmarkAction = menu.findItem(R.id.bookmark);
             if (bookmarkAction != null) {
                 bookmarkAction.setTitle(mIsBookmarked != null && mIsBookmarked
@@ -307,6 +323,11 @@ public class RepositoryActivity extends BaseFragmentPagerActivity implements
     public boolean onOptionsItemSelected(MenuItem item) {
         Uri url = IntentUtils.createBaseUriForRepo(mRepoOwner, mRepoName).build();
         switch (item.getItemId()) {
+            case R.id.star:
+                if (mRepositoryFragment != null) {
+                    mRepositoryFragment.toggleStarFromActivity();
+                }
+                return true;
             case R.id.ref:
                 loadOrShowRefSelection();
                 return true;

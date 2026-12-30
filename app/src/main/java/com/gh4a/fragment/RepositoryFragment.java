@@ -35,6 +35,7 @@ import com.gh4a.R;
 import com.gh4a.ServiceFactory;
 import com.gh4a.activities.CollaboratorListActivity;
 import com.gh4a.activities.ContributorListActivity;
+import com.gh4a.activities.DiscussionListActivity;
 import com.gh4a.activities.ForkListActivity;
 import com.gh4a.activities.IssueListActivity;
 import com.gh4a.activities.ReleaseListActivity;
@@ -44,6 +45,7 @@ import com.gh4a.activities.StargazerListActivity;
 import com.gh4a.activities.UserActivity;
 import com.gh4a.activities.WatcherListActivity;
 import com.gh4a.activities.WikiListActivity;
+import com.gh4a.activities.WorkflowRunListActivity;
 import com.gh4a.utils.ApiHelpers;
 import com.gh4a.utils.HtmlUtils;
 import com.gh4a.utils.HttpImageGetter;
@@ -52,6 +54,7 @@ import com.gh4a.utils.RxUtils;
 import com.gh4a.utils.StringUtils;
 import com.gh4a.utils.UiUtils;
 import com.gh4a.widget.IntentSpan;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.meisolsson.githubsdk.model.Permissions;
@@ -99,6 +102,8 @@ public class RepositoryFragment extends LoadingFragmentBase implements
     private View mContentView;
     private OverviewRow mWatcherRow;
     private OverviewRow mStarsRow;
+    private MaterialButton mStarButton;
+    private MaterialButton mWatchButton;
     private String mRef;
     private HttpImageGetter mImageGetter;
     private TextView mReadmeView;
@@ -150,10 +155,16 @@ public class RepositoryFragment extends LoadingFragmentBase implements
             mWatcherRow.setText(null);
         }
         mIsWatching = null;
+        if (mWatchButton != null) {
+            mWatchButton.setEnabled(false);
+        }
         if (mIsStarring != null && mStarsRow != null) {
             mStarsRow.setText(null);
         }
         mIsStarring = null;
+        if (mStarButton != null) {
+            mStarButton.setEnabled(false);
+        }
         if (mImageGetter != null) {
             mImageGetter.clearHtmlCache();
         }
@@ -308,7 +319,21 @@ public class RepositoryFragment extends LoadingFragmentBase implements
         mWatcherRow.setIconClickListener(this);
         mWatcherRow.setClickIntent(WatcherListActivity.makeIntent(getActivity(), owner, name));
 
-        if (!Gh4Application.get().isAuthorized()) {
+        View actionsBar = mContentView.findViewById(R.id.repo_actions_bar);
+        mStarButton = mContentView.findViewById(R.id.btn_star);
+        mWatchButton = mContentView.findViewById(R.id.btn_watch);
+        if (Gh4Application.get().isAuthorized()) {
+            actionsBar.setVisibility(View.VISIBLE);
+            mStarButton.setOnClickListener(v -> toggleStarFromActivity());
+            mWatchButton.setOnClickListener(v -> {
+                if (mIsWatching != null) {
+                    mWatchButton.setEnabled(false);
+                    mWatcherRow.setText(null);
+                    toggleWatchingState();
+                }
+            });
+        } else {
+            actionsBar.setVisibility(View.GONE);
             updateWatcherUi();
             updateStargazerUi();
         }
@@ -316,6 +341,7 @@ public class RepositoryFragment extends LoadingFragmentBase implements
         mReadmeTitleView.setOnClickListener(view -> toggleReadmeExpanded());
         mContentView.findViewById(R.id.tv_contributors_label).setOnClickListener(this::onOtherInfoLabelClick);
         mContentView.findViewById(R.id.tv_releases_label).setOnClickListener(this::onOtherInfoLabelClick);
+        mContentView.findViewById(R.id.tv_actions_label).setOnClickListener(this::onOtherInfoLabelClick);
 
         Permissions permissions = mRepository.permissions();
         updateClickableLabel(R.id.tv_collaborators_label, permissions != null && permissions.push());
@@ -357,31 +383,59 @@ public class RepositoryFragment extends LoadingFragmentBase implements
         }
     }
 
+    public Boolean isStarring() {
+        return mIsStarring;
+    }
+
+    public void toggleStarFromActivity() {
+        if (mIsStarring != null) {
+            if (mStarButton != null) {
+                mStarButton.setEnabled(false);
+            }
+            mStarsRow.setText(null);
+            toggleStarringState();
+        }
+    }
+
     private void updateStargazerUi() {
+        boolean starred = mIsStarring != null && mIsStarring;
         mStarsRow.setText(getResources().getQuantityString(R.plurals.star,
                 mRepository.stargazersCount(), mRepository.stargazersCount()));
-        mStarsRow.setToggleState(mIsStarring != null && mIsStarring);
+        mStarsRow.setToggleState(starred);
+        if (mStarButton != null) {
+            mStarButton.setEnabled(mIsStarring != null);
+            mStarButton.setText(starred ? R.string.repo_starred : R.string.repo_star_action);
+            mStarButton.setIconResource(starred ? R.drawable.icon_star_full : R.drawable.icon_star_empty);
+        }
+        if (getActivity() != null) {
+            getActivity().invalidateOptionsMenu();
+        }
     }
 
     private void updateWatcherUi() {
+        boolean watching = mIsWatching != null && mIsWatching;
         mWatcherRow.setText(getResources().getQuantityString(R.plurals.watcher,
                 mRepository.subscribersCount(), mRepository.subscribersCount()));
-        mWatcherRow.setToggleState(mIsWatching != null && mIsWatching);
+        mWatcherRow.setToggleState(watching);
+        if (mWatchButton != null) {
+            mWatchButton.setEnabled(mIsWatching != null);
+            mWatchButton.setText(watching ? R.string.repo_watching : R.string.repo_watch_action);
+            mWatchButton.setIconResource(watching ? R.drawable.icon_watch_on : R.drawable.icon_watch_off);
+        }
     }
 
     private void onOtherInfoLabelClick(View view) {
         int id = view.getId();
 
-        if (id == R.id.tv_discussions_label) {
-            IntentUtils.openInCustomTabOrBrowser(getActivity(), Uri.parse(mRepository.htmlUrl() + "/discussions"));
-            return;
-        }
-
         String owner = mRepository.owner().login();
         String name = mRepository.name();
         Intent intent = null;
 
-        if (id == R.id.tv_contributors_label) {
+        if (id == R.id.tv_discussions_label) {
+            intent = DiscussionListActivity.makeIntent(getActivity(), owner, name);
+        } else if (id == R.id.tv_actions_label) {
+            intent = WorkflowRunListActivity.makeIntent(getActivity(), owner, name);
+        } else if (id == R.id.tv_contributors_label) {
             intent = ContributorListActivity.makeIntent(getActivity(), owner, name);
         } else if (id == R.id.tv_collaborators_label) {
             intent = CollaboratorListActivity.makeIntent(getActivity(), owner, name);

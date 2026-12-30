@@ -68,6 +68,45 @@
                     app:chipSpacingVertical="4dp"
                     tools:visibility="visible" />
 
+                <LinearLayout
+                    android:id="@+id/repo_actions_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal"
+                    android:paddingLeft="@dimen/content_padding"
+                    android:paddingRight="@dimen/content_padding"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_star"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:enabled="false"
+                        android:text="@string/repo_star_action"
+                        app:cornerRadius="20dp"
+                        app:icon="@drawable/icon_star_empty"
+                        app:iconGravity="textStart" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_watch"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:enabled="false"
+                        android:text="@string/repo_watch_action"
+                        app:cornerRadius="20dp"
+                        app:icon="@drawable/icon_watch_off"
+                        app:iconGravity="textStart" />
+
+                </LinearLayout>
+
                 <Space
                     android:layout_width="match_parent"
                     android:layout_height="16dp" />
@@ -233,6 +272,15 @@
                     android:paddingLeft="@dimen/content_padding"
                     android:paddingRight="@dimen/content_padding"
                     android:text="@string/repo_discussions" />
+
+                <TextView
+                    android:id="@+id/tv_actions_label"
+                    style="@style/SelectableLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingLeft="@dimen/content_padding"
+                    android:paddingRight="@dimen/content_padding"
+                    android:text="@string/repo_actions" />
 
                 <TextView
                     android:id="@+id/tv_wiki_label"
