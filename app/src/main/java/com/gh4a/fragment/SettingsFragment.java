@@ -32,6 +32,7 @@ import com.gh4a.utils.StringUtils;
 import com.gh4a.worker.NotificationsWorker;
 import com.gh4a.widget.IntegerListPreference;
 import com.google.android.material.color.DynamicColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
 public class SettingsFragment extends PreferenceFragmentCompat implements
@@ -206,7 +207,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 clientSecretView.setText(app.getOauthClientSecret());
             }
 
-            AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.oauth_credentials)
                     .setView(view)
                     .setPositiveButton(R.string.save, null)
@@ -301,7 +302,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             }
             view.findViewById(R.id.btn_gh4a).setOnClickListener(clickListener);
 
-            return new AlertDialog.Builder(context)
+            return new MaterialAlertDialogBuilder(context)
                     .setTitle(title)
                     .setView(view)
                     .setPositiveButton(R.string.ok, null)
@@ -318,7 +319,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             rv.setLayoutManager(new LinearLayoutManager(getContext()));
             rv.setAdapter(new OpenSourceComponentAdapter(getContext()));
 
-            return new AlertDialog.Builder(getContext())
+            return new MaterialAlertDialogBuilder(requireContext())
                     .setView(rv)
                     .setTitle(R.string.open_source_components)
                     .setPositiveButton(R.string.ok, null)

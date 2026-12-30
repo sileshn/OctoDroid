@@ -23,6 +23,7 @@ import com.gh4a.activities.Github4AndroidActivity;
 import com.gh4a.utils.ApiHelpers;
 import com.gh4a.utils.IntentUtils;
 import com.gh4a.utils.RxUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.meisolsson.githubsdk.model.User;
@@ -113,7 +114,7 @@ public class LoginModeChooserFragment extends DialogFragment implements
         TextView tokenHint = view.findViewById(R.id.token_hint);
         replaceURLSpansIfNeeded(tokenHint.getText());
 
-        return new AlertDialog.Builder(getActivity())
+        return new MaterialAlertDialogBuilder(requireContext())
                 .setView(view)
                 .setPositiveButton(R.string.login, null) // will be assigned later
                 .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.cancel())
