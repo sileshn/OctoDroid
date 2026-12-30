@@ -59,6 +59,8 @@ public class Gh4Application extends Application implements
     private static final String KEY_ALL_LOGINS = "logins";
     private static final String KEY_PREFIX_TOKEN = "token_";
     private static final String KEY_PREFIX_USER_ID = "user_id_";
+    private static final String KEY_OAUTH_CLIENT_ID = "oauth_client_id";
+    private static final String KEY_OAUTH_CLIENT_SECRET = "oauth_client_secret";
 
     /*
      * (non-Javadoc)
@@ -207,6 +209,53 @@ public class Gh4Application extends Application implements
     public String getAuthToken() {
         String login = getAuthLogin();
         return login != null ? getPrefs().getString(KEY_PREFIX_TOKEN + login, null) : null;
+    }
+
+    public boolean isBuildOauthConfigured() {
+        return isValidOauthPair(BuildConfig.CLIENT_ID, BuildConfig.CLIENT_SECRET);
+    }
+
+    public boolean hasCustomOauthCredentials() {
+        SharedPreferences prefs = getPrefs();
+        return isValidOauthPair(
+                prefs.getString(KEY_OAUTH_CLIENT_ID, null),
+                prefs.getString(KEY_OAUTH_CLIENT_SECRET, null));
+    }
+
+    public boolean hasOauthCredentials() {
+        return hasCustomOauthCredentials() || isBuildOauthConfigured();
+    }
+
+    public String getOauthClientId() {
+        if (hasCustomOauthCredentials()) {
+            return getPrefs().getString(KEY_OAUTH_CLIENT_ID, null);
+        }
+        return isBuildOauthConfigured() ? BuildConfig.CLIENT_ID : null;
+    }
+
+    public String getOauthClientSecret() {
+        if (hasCustomOauthCredentials()) {
+            return getPrefs().getString(KEY_OAUTH_CLIENT_SECRET, null);
+        }
+        return isBuildOauthConfigured() ? BuildConfig.CLIENT_SECRET : null;
+    }
+
+    public void setOauthCredentials(String clientId, String clientSecret) {
+        SharedPreferences.Editor editor = getPrefs().edit();
+        if (StringUtils.isBlank(clientId) || StringUtils.isBlank(clientSecret)) {
+            editor.remove(KEY_OAUTH_CLIENT_ID).remove(KEY_OAUTH_CLIENT_SECRET);
+        } else {
+            editor.putString(KEY_OAUTH_CLIENT_ID, clientId.trim())
+                    .putString(KEY_OAUTH_CLIENT_SECRET, clientSecret.trim());
+        }
+        editor.apply();
+    }
+
+    private static boolean isValidOauthPair(String clientId, String clientSecret) {
+        return !StringUtils.isBlank(clientId)
+                && !clientId.startsWith("dummy")
+                && !StringUtils.isBlank(clientSecret)
+                && !clientSecret.startsWith("dummy");
     }
 
     public void addAccount(User user, String token) {

@@ -21,15 +21,19 @@ import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.activities.IssueListActivity;
 import com.gh4a.activities.RepositoryActivity;
+import com.gh4a.utils.StringUtils;
 import com.gh4a.worker.NotificationsWorker;
 import com.gh4a.widget.IntegerListPreference;
 import com.google.android.material.color.DynamicColors;
+import com.google.android.material.textfield.TextInputEditText;
 
 public class SettingsFragment extends PreferenceFragmentCompat implements
         Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
@@ -48,13 +52,16 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
     public static final String KEY_CUSTOM_TABS = "use_custom_tabs";
     public static final String KEY_NOTIFICATIONS = "notifications";
     public static final String KEY_NOTIFICATION_INTERVAL = "notification_interval";
+    private static final String KEY_OAUTH_CREDENTIALS = "oauth_credentials";
     private static final String KEY_ABOUT = "about";
     private static final String KEY_OPEN_SOURCE_COMPONENTS = "open_source_components";
+    public static final String REQUEST_KEY_OAUTH_CREDENTIALS = "oauth_credentials_updated";
 
     private OnStateChangeListener mListener;
     private IntegerListPreference mThemePref;
     private TwoStatePreference mDynamicColorsPref;
     private TwoStatePreference mAmoledDarkPref;
+    private Preference mOauthCredentialsPref;
     private Preference mAboutPref;
     private Preference mOpenSourcePref;
     private TwoStatePreference mNotificationsPref;
@@ -86,6 +93,14 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
 
         mAmoledDarkPref = findPreference(KEY_AMOLED_DARK);
         mAmoledDarkPref.setOnPreferenceChangeListener(this);
+
+        mOauthCredentialsPref = findPreference(KEY_OAUTH_CREDENTIALS);
+        mOauthCredentialsPref.setOnPreferenceClickListener(this);
+        updateOauthCredentialsSummary();
+
+        getChildFragmentManager().setFragmentResultListener(
+                REQUEST_KEY_OAUTH_CREDENTIALS, this,
+                (requestKey, result) -> updateOauthCredentialsSummary());
 
         mAboutPref = findPreference(KEY_ABOUT);
         mAboutPref.setOnPreferenceClickListener(this);
@@ -133,7 +148,11 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
 
     @Override
     public boolean onPreferenceClick(Preference pref) {
-        if (pref == mAboutPref) {
+        if (pref == mOauthCredentialsPref) {
+            new OAuthCredentialsDialogFragment()
+                    .show(getChildFragmentManager(), "oauth_credentials");
+            return true;
+        } else if (pref == mAboutPref) {
             boolean loggedIn = Gh4Application.get().isAuthorized();
             AboutDialogFragment.newInstance(getAppName(), loggedIn)
                     .show(getChildFragmentManager(), "about");
@@ -144,6 +163,17 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             return true;
         }
         return false;
+    }
+
+    private void updateOauthCredentialsSummary() {
+        Gh4Application app = Gh4Application.get();
+        if (app.hasCustomOauthCredentials()) {
+            mOauthCredentialsPref.setSummary(R.string.oauth_credentials_custom);
+        } else if (app.isBuildOauthConfigured()) {
+            mOauthCredentialsPref.setSummary(R.string.oauth_credentials_default);
+        } else {
+            mOauthCredentialsPref.setSummary(R.string.oauth_credentials_not_configured);
+        }
     }
 
     private String getAppName() {
@@ -159,6 +189,62 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         } catch (PackageManager.NameNotFoundException e) {
             // shouldn't happen
             return "";
+        }
+    }
+
+    public static class OAuthCredentialsDialogFragment extends DialogFragment {
+        @NonNull
+        @Override
+        public Dialog onCreateDialog(Bundle savedInstanceState) {
+            LayoutInflater inflater = LayoutInflater.from(getContext());
+            View view = inflater.inflate(R.layout.oauth_credentials_dialog, null);
+            TextInputEditText clientIdView = view.findViewById(R.id.oauth_client_id);
+            TextInputEditText clientSecretView = view.findViewById(R.id.oauth_client_secret);
+
+            Gh4Application app = Gh4Application.get();
+            if (app.hasCustomOauthCredentials()) {
+                clientIdView.setText(app.getOauthClientId());
+                clientSecretView.setText(app.getOauthClientSecret());
+            }
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.oauth_credentials)
+                    .setView(view)
+                    .setPositiveButton(R.string.save, null)
+                    .setNegativeButton(R.string.cancel, null);
+
+            if (app.hasCustomOauthCredentials()) {
+                builder.setNeutralButton(R.string.clear, (dialog, which) -> {
+                    app.setOauthCredentials(null, null);
+                    Toast.makeText(getContext(), R.string.oauth_credentials_cleared,
+                            Toast.LENGTH_SHORT).show();
+                    getParentFragmentManager().setFragmentResult(
+                            REQUEST_KEY_OAUTH_CREDENTIALS, new Bundle());
+                });
+            }
+
+            AlertDialog dialog = builder.create();
+            dialog.setOnShowListener(d -> {
+                Button saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                saveButton.setOnClickListener(v -> {
+                    String id = clientIdView.getText() != null
+                            ? clientIdView.getText().toString().trim() : "";
+                    String secret = clientSecretView.getText() != null
+                            ? clientSecretView.getText().toString().trim() : "";
+                    if (StringUtils.isBlank(id) || StringUtils.isBlank(secret)) {
+                        Toast.makeText(getContext(), R.string.oauth_credentials_incomplete,
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    app.setOauthCredentials(id, secret);
+                    Toast.makeText(getContext(), R.string.oauth_credentials_saved,
+                            Toast.LENGTH_SHORT).show();
+                    getParentFragmentManager().setFragmentResult(
+                            REQUEST_KEY_OAUTH_CREDENTIALS, new Bundle());
+                    dialog.dismiss();
+                });
+            });
+            return dialog;
         }
     }
 

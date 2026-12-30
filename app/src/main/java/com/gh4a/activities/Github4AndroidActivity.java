@@ -27,14 +27,12 @@ import androidx.annotation.NonNull;
 import com.gh4a.utils.ActivityResultHelpers;
 import com.google.android.material.appbar.AppBarLayout;
 import android.util.Pair;
-import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.FrameLayout;
 
 import com.gh4a.BaseActivity;
-import com.gh4a.BuildConfig;
 import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
@@ -134,9 +132,10 @@ public class Github4AndroidActivity extends BaseActivity implements
             }
 
             OAuthService service = ServiceGenerator.createAuthService();
+            Gh4Application app = Gh4Application.get();
             RequestToken request = RequestToken.builder()
-                    .clientId(BuildConfig.CLIENT_ID)
-                    .clientSecret(BuildConfig.CLIENT_SECRET)
+                    .clientId(app.getOauthClientId())
+                    .clientSecret(app.getOauthClientSecret())
                     .code(code)
                     .build();
 
@@ -259,16 +258,17 @@ public class Github4AndroidActivity extends BaseActivity implements
     }
 
     public static boolean isOauthConfigured() {
-        return !TextUtils.isEmpty(BuildConfig.CLIENT_ID)
-                && !BuildConfig.CLIENT_ID.startsWith("dummy")
-                && !TextUtils.isEmpty(BuildConfig.CLIENT_SECRET)
-                && !BuildConfig.CLIENT_SECRET.startsWith("dummy");
+        return Gh4Application.get().hasOauthCredentials();
     }
 
     public static void launchOauthLogin(Activity activity) {
+        String clientId = Gh4Application.get().getOauthClientId();
+        if (clientId == null) {
+            return;
+        }
         Uri uri = Uri.parse(OAUTH_URL)
                 .buildUpon()
-                .appendQueryParameter(PARAM_CLIENT_ID, BuildConfig.CLIENT_ID)
+                .appendQueryParameter(PARAM_CLIENT_ID, clientId)
                 .appendQueryParameter(PARAM_SCOPE, LoginModeChooserFragment.SCOPES)
                 .appendQueryParameter(PARAM_CALLBACK_URI, CALLBACK_URI.toString())
                 .build();

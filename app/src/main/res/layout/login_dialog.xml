@@ -27,10 +27,11 @@
 
     </RadioGroup>
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/oauth_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
         <com.gh4a.widget.LinkHandlingTextView
             android:id="@+id/oauth_hint"
@@ -41,7 +42,7 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             app:needsLinkHandling="true" />
 
-    </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/token_container"
@@ -77,6 +78,16 @@
             app:needsLinkHandling="true" />
 
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/configure_oauth_button"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/configure_oauth"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <FrameLayout
         android:id="@+id/progress_container"

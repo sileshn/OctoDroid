@@ -19,7 +19,19 @@
     <string name="login">Login</string>
     <string name="login_oauth">Login via OAuth</string>
     <string name="login_token">Login using access token</string>
-    <string name="login_oauth_unconfigured">OAuth login is unavailable because this build does not include GitHub OAuth credentials in client.properties. Sign in with a Personal Access Token instead.</string>
+    <string name="login_oauth_unconfigured">OAuth login is not configured. Add OAuth credentials below or in Settings, or sign in with a Personal Access Token.</string>
+    <string name="oauth_credentials">OAuth app credentials</string>
+    <string name="oauth_credentials_custom">Using custom credentials</string>
+    <string name="oauth_credentials_default">Using build default</string>
+    <string name="oauth_credentials_not_configured">Not configured</string>
+    <string name="oauth_credentials_hint">Create an OAuth App at <a href="https://github.com/settings/developers">github.com/settings/developers</a> with callback URL gh4a://oauth.</string>
+    <string name="oauth_client_id">Client ID</string>
+    <string name="oauth_client_secret">Client Secret</string>
+    <string name="oauth_credentials_saved">OAuth credentials saved</string>
+    <string name="oauth_credentials_cleared">Custom OAuth credentials cleared</string>
+    <string name="oauth_credentials_incomplete">Enter both Client ID and Client Secret</string>
+    <string name="configure_oauth">Configure OAuth credentials</string>
+    <string name="clear">Clear</string>
     <string name="login_token_hint">Create a classic or fine-grained token with repo, user, gist, read:org, and notifications scopes at <a href="https://github.com/settings/tokens">github.com/settings/tokens</a>.</string>
     <string name="explore_github">Explore GitHub</string>
     <string name="welcome_subtitle">Browse repositories, review pull requests, track issues, and stay on top of notifications from anywhere.</string>

@@ -162,9 +162,10 @@ public class ServiceFactory {
                             ? token : Gh4Application.get().getAuthToken();
                     if (tokenToUse != null) {
                         requestBuilder.header("Authorization", "Token " + tokenToUse);
-                    } else {
+                    } else if (Gh4Application.get().hasOauthCredentials()) {
+                        Gh4Application app = Gh4Application.get();
                         requestBuilder.header("Authorization",
-                                Credentials.basic(BuildConfig.CLIENT_ID, BuildConfig.CLIENT_SECRET));
+                                Credentials.basic(app.getOauthClientId(), app.getOauthClientSecret()));
                     }
                     if (pageSize != null && original.url().queryParameterNames().contains("page")) {
                         requestBuilder.url(original.url().newBuilder()

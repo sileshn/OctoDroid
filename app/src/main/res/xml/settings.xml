@@ -78,6 +78,11 @@
 
     <Preference
         app:iconSpaceReserved="false"
+        android:key="oauth_credentials"
+        android:title="@string/oauth_credentials" />
+
+    <Preference
+        app:iconSpaceReserved="false"
         android:key="about"
         android:title="@string/about" />
 

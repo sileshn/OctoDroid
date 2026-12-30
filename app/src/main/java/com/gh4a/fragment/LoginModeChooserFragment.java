@@ -55,6 +55,7 @@ public class LoginModeChooserFragment extends DialogFragment implements
     private View mOauthContainer;
     private View mTokenContainer;
     private View mProgressContainer;
+    private Button mConfigureOauthButton;
     private WrappedEditor mToken;
     private Button mOkButton;
 
@@ -94,16 +95,20 @@ public class LoginModeChooserFragment extends DialogFragment implements
             }
         };
 
-        boolean oauthConfigured = Github4AndroidActivity.isOauthConfigured();
         TextView oauthHint = view.findViewById(R.id.oauth_hint);
-        if (oauthConfigured) {
-            mModeGroup.check(R.id.oauth_button);
-            replaceURLSpansIfNeeded(oauthHint.getText());
-        } else {
-            view.findViewById(R.id.oauth_button).setEnabled(false);
-            oauthHint.setText(R.string.login_oauth_unconfigured);
-            mModeGroup.check(R.id.token_button);
-        }
+        mConfigureOauthButton = view.findViewById(R.id.configure_oauth_button);
+        View oauthRadioButton = view.findViewById(R.id.oauth_button);
+
+        mConfigureOauthButton.setOnClickListener(v ->
+                new SettingsFragment.OAuthCredentialsDialogFragment()
+                        .show(getChildFragmentManager(), "oauth_credentials"));
+
+        getChildFragmentManager().setFragmentResultListener(
+                SettingsFragment.REQUEST_KEY_OAUTH_CREDENTIALS, this,
+                (requestKey, result) -> updateOauthModeState(oauthRadioButton, oauthHint,
+                        mConfigureOauthButton, true));
+
+        updateOauthModeState(oauthRadioButton, oauthHint, mConfigureOauthButton, false);
 
         TextView tokenHint = view.findViewById(R.id.token_hint);
         replaceURLSpansIfNeeded(tokenHint.getText());
@@ -152,6 +157,23 @@ public class LoginModeChooserFragment extends DialogFragment implements
         }
     }
 
+    private void updateOauthModeState(View oauthRadioButton, TextView oauthHint,
+            Button configureOauthButton, boolean fromUpdate) {
+        boolean oauthConfigured = Github4AndroidActivity.isOauthConfigured();
+        oauthRadioButton.setEnabled(oauthConfigured);
+        configureOauthButton.setVisibility(oauthConfigured ? View.GONE : View.VISIBLE);
+        if (oauthConfigured) {
+            oauthHint.setText(R.string.login_summary_oauth);
+            replaceURLSpansIfNeeded(oauthHint.getText());
+            if (fromUpdate || mModeGroup.getCheckedRadioButtonId() == -1) {
+                mModeGroup.check(R.id.oauth_button);
+            }
+        } else {
+            oauthHint.setText(R.string.login_oauth_unconfigured);
+            mModeGroup.check(R.id.token_button);
+        }
+    }
+
     private void handleTokenCheck(Single<Pair<String, User>> checkSingle) {
         checkSingle.subscribe(pair -> {
             mCallback.onLoginFinished(pair.first, pair.second);
@@ -169,6 +191,11 @@ public class LoginModeChooserFragment extends DialogFragment implements
         mTokenContainer.setVisibility(
                 checked == R.id.token_button && !busy ? View.VISIBLE : View.GONE);
         mProgressContainer.setVisibility(busy ? View.VISIBLE : View.GONE);
+        if (mConfigureOauthButton != null) {
+            mConfigureOauthButton.setVisibility(
+                    !busy && !Github4AndroidActivity.isOauthConfigured()
+                            ? View.VISIBLE : View.GONE);
+        }
         updateOkButtonState();
     }
 
