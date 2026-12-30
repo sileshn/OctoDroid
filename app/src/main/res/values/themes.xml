@@ -14,9 +14,10 @@
         <item name="cardViewTheme">@style/CardView.DayNight</item>
         <item name="inlineButtonStyle">@style/Widget.Material3.Button.TextButton</item>
 
-        <item name="android:textColorLink">@color/link_text</item>
+        <item name="android:textColorLink">?attr/colorPrimary</item>
 
-        <item name="colorAccent">@color/accent</item>
+        <item name="colorAccent">?attr/colorPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorOnPrimary">@android:color/white</item>
@@ -86,7 +87,13 @@
 
     <style name="AppPopupTheme" parent="ThemeOverlay.Material3.Light" />
 
-    <style name="PreferenceTheme" parent="PreferenceThemeOverlay.v14.Material" />
+    <style name="PreferenceTheme" parent="PreferenceThemeOverlay">
+        <item name="switchPreferenceCompatStyle">@style/AppSwitchPreferenceCompat</item>
+    </style>
+
+    <style name="AppSwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:widgetLayout">@layout/preference_widget_material_switch</item>
+    </style>
 
     <style name="CardView.DayNight" parent="CardView.Light">
         <item name="android:layout_width">match_parent</item>
