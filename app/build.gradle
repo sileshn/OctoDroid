@@ -7,7 +7,7 @@ repositories {
 apply plugin: 'com.android.application'
 
 def clientProps = new Properties()
-def clientPropFile = new File('client.properties')
+def clientPropFile = rootProject.file('client.properties')
 if (clientPropFile.canRead()) {
     clientProps.load(new FileInputStream(clientPropFile))
 }
@@ -109,7 +109,7 @@ dependencies {
 }
 
 def props = new Properties()
-def propFile = new File('signing.properties')
+def propFile = rootProject.file('signing.properties')
 if (propFile.canRead()) {
     props.load(new FileInputStream(propFile))
 }

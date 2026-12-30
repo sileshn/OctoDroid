@@ -5,7 +5,7 @@
 
         <item name="windowActionModeOverlay">true</item>
         <item name="actionBarTheme">@style/ThemeOverlay.Material3.Dark.ActionBar</item>
-        <item name="actionBarPopupTheme">@style/ThemeOverlay.Material3.DayNight</item>
+        <item name="actionBarPopupTheme">@style/AppPopupTheme</item>
 
         <item name="preferenceTheme">@style/PreferenceTheme</item>
         <item name="actionMenuTextAppearance">@style/TextAppearance.Widget.ActionBar.Menu</item>
@@ -83,6 +83,8 @@
         <!-- used by appcompat to tint the spinner background drawable -->
         <item name="android:colorBackground">#ffffff</item>
     </style>
+
+    <style name="AppPopupTheme" parent="ThemeOverlay.Material3.Light" />
 
     <style name="PreferenceTheme" parent="PreferenceThemeOverlay.v14.Material" />
 
