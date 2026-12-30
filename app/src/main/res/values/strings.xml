@@ -44,6 +44,12 @@
     <string name="feedback_by_gh4a">By OctoDroid</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="bookmarks_and_stars">Bookmarks and Stars</string>
+    <string name="export_bookmarks">Export bookmarks</string>
+    <string name="import_bookmarks">Import bookmarks</string>
+    <string name="bookmarks_exported">Bookmarks exported (%1$d)</string>
+    <string name="bookmarks_imported">Imported %1$d bookmark(s)</string>
+    <string name="bookmarks_export_failed">Failed to export bookmarks</string>
+    <string name="bookmarks_import_failed">Failed to import bookmarks</string>
     <string name="other_info">Other Information</string>
     <string name="view">View</string>
     <string name="readme">Readme</string>
