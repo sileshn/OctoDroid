@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
+import com.gh4a.activities.Github4AndroidActivity;
 import com.gh4a.utils.ApiHelpers;
 import com.gh4a.utils.IntentUtils;
 import com.gh4a.utils.RxUtils;
@@ -93,10 +94,19 @@ public class LoginModeChooserFragment extends DialogFragment implements
             }
         };
 
-        mModeGroup.check(R.id.oauth_button);
-
+        boolean oauthConfigured = Github4AndroidActivity.isOauthConfigured();
         TextView oauthHint = view.findViewById(R.id.oauth_hint);
-        replaceURLSpansIfNeeded(oauthHint.getText());
+        if (oauthConfigured) {
+            mModeGroup.check(R.id.oauth_button);
+            replaceURLSpansIfNeeded(oauthHint.getText());
+        } else {
+            view.findViewById(R.id.oauth_button).setEnabled(false);
+            oauthHint.setText(R.string.login_oauth_unconfigured);
+            mModeGroup.check(R.id.token_button);
+        }
+
+        TextView tokenHint = view.findViewById(R.id.token_hint);
+        replaceURLSpansIfNeeded(tokenHint.getText());
 
         return new AlertDialog.Builder(getActivity())
                 .setView(view)

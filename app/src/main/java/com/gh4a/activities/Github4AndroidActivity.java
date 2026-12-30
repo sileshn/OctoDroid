@@ -27,6 +27,7 @@ import androidx.annotation.NonNull;
 import com.gh4a.utils.ActivityResultHelpers;
 import com.google.android.material.appbar.AppBarLayout;
 import android.util.Pair;
+import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -64,6 +65,7 @@ public class Github4AndroidActivity extends BaseActivity implements
 
     private View mContent;
     private View mProgress;
+    private boolean mIsExchangingCode;
 
     private final ActivityResultLauncher<Void> mSettingsLauncher = registerForActivityResult(
             new ActivityResultHelpers.StartSettingsContract(),
@@ -91,15 +93,25 @@ public class Github4AndroidActivity extends BaseActivity implements
 
             AppBarLayout abl = findViewById(R.id.header);
             abl.setEnabled(false);
+            useSurfaceHeaderStyle();
 
             FrameLayout contentContainer = (FrameLayout) findViewById(R.id.content).getParent();
             contentContainer.setForeground(null);
 
             findViewById(R.id.login_button).setOnClickListener(this);
+            findViewById(R.id.explore_button).setOnClickListener(this);
             mContent = findViewById(R.id.welcome_container);
             mProgress = findViewById(R.id.login_progress_container);
 
             handleIntent(getIntent());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mProgress != null && !mIsExchangingCode && mProgress.getVisibility() == View.VISIBLE) {
+            setProgressShown(false);
         }
     }
 
@@ -128,6 +140,9 @@ public class Github4AndroidActivity extends BaseActivity implements
                     .code(code)
                     .build();
 
+            mIsExchangingCode = true;
+            setProgressShown(true);
+
             service.getToken(request)
                     .map(ApiHelpers::throwOnFailure)
                     .flatMap(token -> {
@@ -139,7 +154,14 @@ public class Github4AndroidActivity extends BaseActivity implements
                                 (t, user) -> Pair.create(t.accessToken(), user));
                     })
                     .compose(RxUtils::doInBackground)
-                    .subscribe(pair -> onLoginFinished(pair.first, pair.second), this::handleLoadFailure);
+                    .subscribe(pair -> {
+                        mIsExchangingCode = false;
+                        onLoginFinished(pair.first, pair.second);
+                    }, error -> {
+                        mIsExchangingCode = false;
+                        setProgressShown(false);
+                        handleLoadFailure(error);
+                    });
             return true;
         }
 
@@ -194,7 +216,8 @@ public class Github4AndroidActivity extends BaseActivity implements
     public void onClick(View view) {
         if (view.getId() == R.id.login_button) {
             LoginModeChooserFragment.newInstance().show(getSupportFragmentManager(), "login");
-            setProgressShown(true);
+        } else if (view.getId() == R.id.explore_button) {
+            openLeftDrawer();
         }
     }
 
@@ -233,6 +256,13 @@ public class Github4AndroidActivity extends BaseActivity implements
     private void setProgressShown(boolean show) {
         mContent.setVisibility(show ? View.GONE : View.VISIBLE);
         mProgress.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    public static boolean isOauthConfigured() {
+        return !TextUtils.isEmpty(BuildConfig.CLIENT_ID)
+                && !BuildConfig.CLIENT_ID.startsWith("dummy")
+                && !TextUtils.isEmpty(BuildConfig.CLIENT_SECRET)
+                && !BuildConfig.CLIENT_SECRET.startsWith("dummy");
     }
 
     public static void launchOauthLogin(Activity activity) {

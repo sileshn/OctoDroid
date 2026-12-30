@@ -2,7 +2,7 @@
 <resources>
     <style name="AppPopupTheme" parent="ThemeOverlay.Material3.Dark" />
 
-    <style name="HeaderTheme" parent="Theme.Material3.Dark">
+    <style name="HeaderTheme" parent="Theme.Material3Expressive.Dark">
         <item name="colorAccent">#ffffff</item>
         <item name="colorControlActivated">#ffffff</item>
     </style>

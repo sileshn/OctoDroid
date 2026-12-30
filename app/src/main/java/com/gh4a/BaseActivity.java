@@ -255,6 +255,31 @@ public abstract class BaseActivity extends AppCompatActivity implements
         return 0;
     }
 
+    protected void openLeftDrawer() {
+        mDrawerLayout.openDrawer(GravityCompat.START);
+    }
+
+    protected void useSurfaceHeaderStyle() {
+        int surfaceColor = UiUtils.resolveColor(this, com.google.android.material.R.attr.colorSurface);
+        int onSurfaceColor = UiUtils.resolveColor(this, com.google.android.material.R.attr.colorOnSurface);
+
+        cancelHeaderTransition();
+        for (MaterialShapeDrawable d : mStatusBarDrawables) {
+            d.setTint(surfaceColor);
+        }
+        mHeader.setBackgroundColor(surfaceColor);
+        mHeader.setElevation(0f);
+        mToolbar.setTitleTextColor(onSurfaceColor);
+        mToolbar.setSubtitleTextColor(onSurfaceColor);
+        if (mToolbar.getNavigationIcon() != null) {
+            mToolbar.getNavigationIcon().setTint(onSurfaceColor);
+        }
+        androidx.core.view.WindowInsetsControllerCompat controller =
+                new androidx.core.view.WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        boolean isDark = getResources().getBoolean(R.bool.is_dark_theme);
+        controller.setAppearanceLightStatusBars(!isDark);
+    }
+
     protected boolean closeDrawers() {
         boolean result = false;
         if (mDrawerLayout.isDrawerOpen(Gravity.LEFT)) {

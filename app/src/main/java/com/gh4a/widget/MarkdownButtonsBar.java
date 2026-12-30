@@ -9,6 +9,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 
 import com.gh4a.R;
+import com.gh4a.utils.UiUtils;
 
 import me.thanel.markdownedit.MarkdownEdit;
 
@@ -42,6 +43,7 @@ public class MarkdownButtonsBar extends FrameLayout implements View.OnClickListe
         if (mContainer == null) {
             mContainer = view.findViewById(R.id.buttons_container_landscape);
         }
+        mContainer.setBackgroundColor(UiUtils.resolveHeaderColor(getContext()));
 
         initializeButtons(view, R.id.md_h1, R.id.md_h2, R.id.md_h3, R.id.md_bold, R.id.md_italic,
                 R.id.md_strikethrough, R.id.md_bullet_list, R.id.md_number_list, R.id.md_task_list,
